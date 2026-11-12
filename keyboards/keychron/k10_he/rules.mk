@@ -7,6 +7,8 @@ USE_FPU = yes
 
 OPT_DEFS += -DSHARED_EP_ENABLE -DKEYBOARD_SHARED_EP
 OPT_DEFS += -DXINPUT_ENABLE
+# Accept raw HID commands from the host over the 2.4 GHz receiver
+OPT_DEFS += -DWIRELESS_RAW_ENABLE
 
 include keyboards/keychron/common/analog_matrix/analog_matrix.mk
 include keyboards/keychron/common/keychron_common.mk
