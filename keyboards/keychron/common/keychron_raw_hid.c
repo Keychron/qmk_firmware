@@ -123,6 +123,9 @@ void get_support_feature(uint8_t *data) {
 #    if defined(KEYMAP_RESET_ENABLE)
                         | FEATURE_KEYMAP_RESET
 #    endif
+#    if defined(BOOTLOADER_TRIGGER_ENABLE)
+                        | FEATURE_BOOTLOADER_TRIGGER
+#    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                         | FEATURE_SYSTEM_INDICATOR
 #    endif
@@ -282,6 +285,12 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
                     extern void keymap_reset_rx(uint8_t * data, uint8_t length);
                     keymap_reset_rx(data, length);
                     break;
+#    endif
+#    if defined(BOOTLOADER_TRIGGER_ENABLE)
+                case BOOTLOADER_JUMP:
+                    extern void bootloader_confirm_rx(uint8_t * data, uint8_t length);
+                    bootloader_confirm_rx(data, length);
+                    return true;
 #    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                 case SYSTEM_INDICATOR_GET ... SYSTEM_INDICATOR_SET:

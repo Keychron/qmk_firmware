@@ -3,9 +3,6 @@ OPT_DEFS += -DWIRELESS_CONFIG_ENABLE
 OPT_DEFS += -DNO_USB_STARTUP_CHECK
 OPT_DEFS += -DCORTEX_ENABLE_WFI_IDLE=TRUE
 
-INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --keyboard $(KEYBOARD) --output $(INTERMEDIATE_OUTPUT)/src/info_rules.mk)
-include $(INFO_RULES_MK)
-
 WIRELESS_DIR = $(TOP_DIR)/keyboards/keychron/common/wireless
 SRC += \
      $(WIRELESS_DIR)/wireless.c \

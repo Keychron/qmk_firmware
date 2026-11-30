@@ -1,23 +1,21 @@
 OPT_DEFS += -DFACTORY_TEST_ENABLE -DADAPTIVE_NKRO_ENABLE -DVIA_INSECURE -DKEYMAP_RESET_ENABLE
-OPT_DEFS += -DSTATE_NOTIFY_ENABLE
+OPT_DEFS += -DBOOTLOADER_TRIGGER_ENABLE -DSTATE_NOTIFY_ENABLE
 
 KEYCHRON_COMMON_DIR = $(TOP_DIR)/keyboards/keychron/common
 SRC += \
     $(KEYCHRON_COMMON_DIR)/keychron_task.c \
     $(KEYCHRON_COMMON_DIR)/keychron_common.c \
-    $(KEYCHRON_COMMON_DIR)/keychron_raw_hid.c \
     $(KEYCHRON_COMMON_DIR)/factory_test.c \
     $(KEYCHRON_COMMON_DIR)/backlit_indicator.c \
     $(KEYCHRON_COMMON_DIR)/eeconfig_kb.c \
+    $(KEYCHRON_COMMON_DIR)/keychron_raw_hid.c \
     $(KEYCHRON_COMMON_DIR)/dfu_info.c \
     $(KEYCHRON_COMMON_DIR)/nkro.c \
     $(KEYCHRON_COMMON_DIR)/state_notify.c \
-    $(KEYCHRON_COMMON_DIR)/keymap_reset.c
+    $(KEYCHRON_COMMON_DIR)/keymap_reset.c \
+    $(KEYCHRON_COMMON_DIR)/bootloader_confirm.c
 
 VPATH += $(KEYCHRON_COMMON_DIR)
-
-INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --keyboard $(KEYBOARD) --output $(INTERMEDIATE_OUTPUT)/src/info_rules.mk)
-include $(INFO_RULES_MK)
 
 ifneq ($(findstring AT32F405, $(MCU)),)
 OPT_DEFS += -DHSUSB_8K_ENABLE
