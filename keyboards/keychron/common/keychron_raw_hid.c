@@ -120,6 +120,9 @@ void get_support_feature(uint8_t *data) {
 #    if defined(NKRO_ENABLE)
                         | FEATURE_NKRO
 #    endif
+#    if defined(KEYMAP_RESET_ENABLE)
+                        | FEATURE_KEYMAP_RESET
+#    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                         | FEATURE_SYSTEM_INDICATOR
 #    endif
@@ -272,6 +275,12 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
 #    if defined(NKRO_ENABLE)
                 case NKRO_GET ... NKRO_SET:
                     nkro_rx(data, length);
+                    break;
+#    endif
+#    if defined(KEYMAP_RESET_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+                case KEYMAP_RESET:
+                    extern void keymap_reset_rx(uint8_t * data, uint8_t length);
+                    keymap_reset_rx(data, length);
                     break;
 #    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
