@@ -1649,4 +1649,4 @@ enum qk_keycode_defines {
 #define QUANTUM_KEYCODE_RANGE               QK_BOOTLOADER ... QK_LAYER_LOCK
 #define KB_KEYCODE_RANGE                    QK_KB_0 ... QK_KB_31
 #define USER_KEYCODE_RANGE                  QK_USER_0 ... QK_USER_31
-#define RESERVED_KEYCODE_RAGE               QK_CONSUMER_RESERVED_0 ... QK_CONSUMER_RESERVED_51
+#define RESERVED_KEYCODE_RANGE              QK_CONSUMER_RESERVED_0 ... QK_CONSUMER_RESERVED_51

@@ -123,6 +123,9 @@ void get_support_feature(uint8_t *data) {
 #    if defined(KEYMAP_RESET_ENABLE)
                         | FEATURE_KEYMAP_RESET
 #    endif
+#    if defined(RESERVED_KEYCODE_RANGE)
+                        | FEATURE_QUICK_START_KEYCODE
+#    endif
 #    if defined(BOOTLOADER_TRIGGER_ENABLE)
                         | FEATURE_BOOTLOADER_TRIGGER
 #    endif

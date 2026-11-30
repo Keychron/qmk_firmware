@@ -74,7 +74,7 @@ action_t action_for_keycode(uint16_t keycode) {
         case CONSUMER_KEYCODE_RANGE:
             action.code = ACTION_USAGE_CONSUMER(KEYCODE2CONSUMER(keycode));
             break;
-        case RESERVED_KEYCODE_RAGE:
+        case RESERVED_KEYCODE_RANGE:
             action.code = ACTION_USAGE_CONSUMER(KEYCODE2CONSUMER(keycode));
             break;
 #endif
