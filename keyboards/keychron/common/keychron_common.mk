@@ -17,6 +17,10 @@ VPATH += $(KEYCHRON_COMMON_DIR)
 INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --keyboard $(KEYBOARD) --output $(INTERMEDIATE_OUTPUT)/src/info_rules.mk)
 include $(INFO_RULES_MK)
 
+ifneq ($(findstring AT32F405, $(MCU)),)
+OPT_DEFS += -DHSUSB_8K_ENABLE
+endif
+
 ifeq ($(strip $(DEBOUNCE_TYPE)), custom)
 include $(KEYCHRON_COMMON_DIR)/debounce/debounce.mk
 endif

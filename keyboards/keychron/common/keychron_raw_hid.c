@@ -1,4 +1,4 @@
-/* Copyright 2024 ~ 2025 @ Keychron (https://www.keychron.com)
+/* Copyright 2024 ~ 2026 @ Keychron (https://www.keychron.com)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,7 +34,7 @@
 #endif
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
 #    include "wireless.h"
-#    ifdef LK_WIRELESS_ENABLE
+#    if defined(LK_WIRELESS_ENABLE)
 #        include "lkbt51.h"
 #    else
 #        include "ckbt51.h"
@@ -43,41 +43,102 @@
 #ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
 #    include "system_indicator.h"
 #endif
+#if defined(VIA_ENABLE)
+#    include "via.h"
+#endif
 
 #ifdef RAW_ENABLE
 extern void dfu_info_rx(uint8_t *data, uint8_t length);
 extern void nkro_rx(uint8_t *data, uint8_t length);
 
 void get_support_feature(uint8_t *data) {
-    data[0] = 0;
-    data[1] = FEATURE_DEFAULT_LAYER
-#    ifdef KC_BLUETOOTH_ENABLE
-              | FEATURE_BLUETOOTH
+    uint8_t  i    = 0;
+    uint16_t caps = 0
+#    if defined(KC_BLUETOOTH_ENABLE)
+                    | CAP_BLUETOOTH
 #    endif
-#    ifdef LK_WIRELESS_ENABLE
-              | FEATURE_BLUETOOTH | FEATURE_P24G
+#    if defined(LK_WIRELESS_ENABLE)
+                    | CAP_BLUETOOTH | CAP_P24G
 #    endif
-#    ifdef ANANLOG_MATRIX
-              | FEATURE_ANALOG_MATRIX
+#    if defined(HSUSB_8K_ENABLE)
+                    | CAP_HSUSB_8K
 #    endif
-#    ifdef STATE_NOTIFY_ENABLE
-              | FEATURE_STATE_NOTIFY
+#    if defined(ANANLOG_MATRIX)
+                    | CAP_ANALOG_MATRIX
 #    endif
-#    ifdef DYNAMIC_DEBOUNCE_ENABLE
-              | FEATURE_DYNAMIC_DEBOUNCE
+#    if defined(NKRO_ENABLE)
+                    | CAP_NKRO
 #    endif
-#    if defined(SNAP_CLICK_ENABLE) && !defined(ANANLOG_MATRIX)
-              | FEATURE_SNAP_CLICK
+#    if defined(LED_MATRIX_ENABLE)
+                    | CAP_LED_MATRIX
 #    endif
-#    ifdef KEYCHRON_RGB_ENABLE
-              | FEATURE_KEYCHRON_RGB
+#    if defined(RGB_MATRIX_ENABLE)
+                    | CAP_RGB_MATRIX
+#    endif
+#    if defined(LCD_ENABLE)
+                    | CAP_LCD_DISPLAY
+#    endif
+#    if defined(BOOTLOADER_ENABLE)
+                    | CAP_BOOTLOADER
+#    endif
+#    if defined(THREE_POS_SWITCH_ENABLE)
+                    | CAP_3_POS_SWITCH
 #    endif
         ;
 
-    data[2] = (FEATURE_QUICK_START | FEATURE_NKRO) >> 8;
+    uint32_t features = FEATURE_DEFAULT_LAYER | FEATURE_DFU_INFO | FEATURE_LANGUAGE
+#    if defined(VIA_ENABLE)
+                        | FEATURE_VIA
+#    endif
+#    if defined(KEYCHRON_RGB_ENABLE)
+                        | FEATURE_KEYCHRON_RGB
+#    endif
+#    if defined(FACTORY_TEST_ENABLE)
+                        | FEATURE_FACTORY_TEST
+#    endif
+#    if defined(DYNAMIC_DEBOUNCE_ENABLE)
+                        | FEATURE_DYNAMIC_DEBOUNCE
+#    endif
+#    if defined(SNAP_CLICK_ENABLE) && !defined(ANANLOG_MATRIX)
+                        | FEATURE_SNAP_CLICK
+#    endif
+#    if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
+                        | FEATURE_WIRELESS_LPM
+#    endif
+#    if defined(HSUSB_8K_ENABLE) || defined(USB_REPORT_INTERVAL_ENABLE)
+                        | FEATURE_REPORT_RATE
+#    endif
+#    if defined(THREE_POS_SWITCH_ENABLE)
+                        | FEATURE_3_POS_SWITCH
+#    endif
+#    if defined(REMOTE_FACTORY_RESET_ENABLE)
+                        | FEATURE_REMOTE_FACTORY_RESET
+#    endif
+#    if defined(STATE_NOTIFY_ENABLE)
+                        | FEATURE_SETTINGS_CHANGED_NOTIFY
+#    endif
+#    if defined(NKRO_ENABLE)
+                        | FEATURE_NKRO
+#    endif
+#    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
+                        | FEATURE_SYSTEM_INDICATOR
+#    endif
+        ;
+
+    data[i++] = KC_SUCCESS;
+    /* This byte ensures forward compatibility for PC drivers when new capabilities are added.
+       - `CAP_IDX_MAX` indicates the maximum capability index supported by the current hardware.
+       - If a new capability bit is added in the future, the driver will check `CAP_IDX_MAX` to
+         understand the total number of supported capabilities. */
+    data[i++] = CAP_IDX_MAX;
+    memcpy(&data[i], &caps, sizeof(caps));
+
+    i += sizeof(caps);
+    data[i++] = FEATURE_IDX_MAX;
+    memcpy(&data[i], &features, sizeof(features));
 }
 
-#    ifdef ANANLOG_MATRIX
+#    if defined(ANANLOG_MATRIX)
 void via_raw_hid_send(uint8_t src, uint8_t *data, uint8_t length);
 
 void send_analog_matrix(uint8_t *data, uint8_t length) {
@@ -121,7 +182,7 @@ void kc_raw_hid_send(uint8_t src, uint8_t *data, uint8_t len) {
         extern host_driver_t chibios_driver;
         chibios_driver.send_raw_hid(data, len);
     }
-#    ifdef LK_WIRELESS_ENABLE
+#    if defined(LK_WIRELESS_ENABLE)
     else if (wireless_get_state() == WT_CONNECTED) {
         extern wt_func_t wireless_transport;
         if (wireless_transport.send_raw_hid) {
@@ -140,7 +201,7 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
 #    endif
 
     switch (data[0]) {
-#    ifdef VIA_ENABLE
+#    if defined(VIA_ENABLE)
         case id_get_protocol_version:
             if (src != RAW_HID_SRC_USB) {
                 data[3] = VENDOR_ID >> 8;
@@ -177,23 +238,6 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
                     data[2] = 0;
                     data[3] = MISC_PROTOCOL_VERSION & 0xFF;
                     data[4] = (MISC_PROTOCOL_VERSION >> 8) & 0xFF;
-                    data[5] = MISC_DFU_INFO | MISC_LANGUAGE
-#    ifdef DYNAMIC_DEBOUNCE_ENABLE
-                              | MISC_DEBOUNCE
-#    endif
-#    if defined(SNAP_CLICK_ENABLE) && !defined(ANANLOG_MATRIX)
-                              | MISC_SNAP_CLICK
-#    endif
-#    if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
-                              | MISC_WIRELESS_LPM
-#    endif
-#    ifdef USB_REPORT_INTERVAL_ENABLE
-                              | MISC_REPORT_REATE
-#    endif
-#    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
-                              | MISC_SYSTEM_INDICATOR
-#    endif
-                        ;
                     break;
 
                 case DFU_INFO_GET:
@@ -238,30 +282,30 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
             break;
 
 #    if defined(KEYCHRON_RGB_ENABLE)
-        case 0xA8: {
+        case KC_KEYCHRON_RGB: {
             extern void kc_rgb_matrix_rx(bool usb, uint8_t *data, uint8_t length);
             kc_rgb_matrix_rx(src == RAW_HID_SRC_USB, data, length);
         } break;
 #    endif
 
-#    ifdef ANANLOG_MATRIX
-        case 0xA9:
+#    if defined(ANANLOG_MATRIX)
+        case KC_ANALOG_MATRIX:
             analog_matrix_rx(data, length);
             return true;
 #    endif
-        case 0xAA:
+        case KC_WIRELESS_DFU:
             if (src == RAW_HID_SRC_USB) {
-#    ifdef LK_WIRELESS_ENABLE
+#    if defined(LK_WIRELESS_ENABLE)
                 lkbt51_dfu_rx(data, length);
                 return true;
 #    endif
-#    ifdef KC_BLUETOOTH_ENABLE
+#    if defined(KC_BLUETOOTH_ENABLE)
                 ckbt51_dfu_rx(data, length);
                 return true;
 #    endif
             }
-#    ifdef FACTORY_TEST_ENABLE
-        case 0xAB:
+#    if defined(FACTORY_TEST_ENABLE)
+        case KC_FACTORY_TEST:
             factory_test_rx(src == RAW_HID_SRC_USB, data, length);
             return true;
 
