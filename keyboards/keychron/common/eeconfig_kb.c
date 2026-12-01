@@ -1,4 +1,4 @@
-/* Copyright 2024 ~ 2025 @ Keychron (https://www.keychron.com)
+/* Copyright 2024 ~ 2026 @ Keychron (https://www.keychron.com)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,5 +35,9 @@ void eeconfig_init_kb_datablock(void) {
 #if defined(USB_REPORT_INTERVAL_ENABLE)
     extern void report_rate_reset(void);
     report_rate_reset();
+#endif
+#ifdef LATCHING_KEY_ENABLE
+    extern void latching_key_config_reset(void);
+    latching_key_config_reset();
 #endif
 }

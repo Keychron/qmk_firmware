@@ -1,4 +1,4 @@
-/* Copyright 2023 ~ 2025 @ Keychron (https://www.keychron.com)
+/* Copyright 2023 ~ 2026 @ Keychron (https://www.keychron.com)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -28,9 +28,26 @@
 #ifdef ANANLOG_MATRIX
 #include "profile.h"
 #endif
+#ifdef LATCHING_KEY_ENABLE
+#    include "latching_key.h"
+#endif
+#if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
+#    include "report_buffer.h"
+#    include "transport.h"
+#    include "wireless.h"
+#endif
 
 __attribute__((weak)) bool process_record_keychron_kb(uint16_t keycode, keyrecord_t *record) {
     return true;
+}
+
+bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
+#ifdef LATCHING_KEY_ENABLE
+    // Must run before VIA so press events aren't swallowed by process_record_via().
+    if (!latching_key_process_record(keycode, record)) return false;
+#endif
+
+    return pre_process_record_user(keycode, record);
 }
 
 bool process_record_keychron(uint16_t keycode, keyrecord_t *record) {
@@ -126,6 +143,16 @@ void keychron_task(void) {
 #endif
 #if defined(RETAIL_DEMO_ENABLE) && defined(KEYCHRON_RGB_ENABLE) && defined(EECONFIG_SIZE_CUSTOM_RGB)
     retail_demo_task();
+#endif
+
+#ifdef LATCHING_KEY_ENABLE
+#    if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
+    if (get_transport() == TRANSPORT_USB || ((get_transport() & TRANSPORT_WIRELESS) && wireless_get_state() == WT_CONNECTED && report_buffer_is_empty())) {
+        latching_key_task();
+    }
+#    else
+    latching_key_task();
+#    endif
 #endif
 
     keychron_common_task();

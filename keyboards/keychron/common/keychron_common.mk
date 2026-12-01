@@ -5,6 +5,7 @@ KEYCHRON_COMMON_DIR = $(TOP_DIR)/keyboards/keychron/common
 SRC += \
     $(KEYCHRON_COMMON_DIR)/keychron_task.c \
     $(KEYCHRON_COMMON_DIR)/keychron_common.c \
+    $(KEYCHRON_COMMON_DIR)/repeat_lock.c \
     $(KEYCHRON_COMMON_DIR)/factory_test.c \
     $(KEYCHRON_COMMON_DIR)/backlit_indicator.c \
     $(KEYCHRON_COMMON_DIR)/eeconfig_kb.c \
@@ -27,6 +28,7 @@ endif
 
 include $(KEYCHRON_COMMON_DIR)/language/language.mk
 include $(KEYCHRON_COMMON_DIR)/snap_click/snap_click.mk
+include $(KEYCHRON_COMMON_DIR)/latching_key/latching_key.mk
 
 ifeq ($(strip $(RGB_MATRIX_ENABLE)), yes)
 OPT_DEFS += -DRGB_MATRIX_BRIGHTNESS_TURN_OFF_VAL=48
@@ -47,3 +49,5 @@ ifeq ($(strip $(USB_REPORT_INTERVAL_ENABLE)), yes)
 OPT_DEFS += -DUSB_REPORT_INTERVAL_ENABLE
 SRC += $(KEYCHRON_COMMON_DIR)/usb_report_rate.c
 endif
+
+

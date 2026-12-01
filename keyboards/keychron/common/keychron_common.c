@@ -1,4 +1,4 @@
-/* Copyright 2023 ~ 2025 @ Keychron (https://www.keychron.com)
+/* Copyright 2023 ~ 2026 @ Keychron (https://www.keychron.com)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -41,7 +41,9 @@
 #ifdef ANANLOG_MATRIX
 #    include "profile.h"
 #endif
-
+#ifdef LATCHING_KEY_ENABLE
+#    include "latching_key.h"
+#endif
 #ifdef KEYCOMBO_OS_SELECT_ENABLE
 #    ifndef MAC_BASE_LAYER
 #        error "MAC_BASE_LAYER is not defined"
@@ -111,6 +113,9 @@ void keychron_common_init(void) {
 #if defined(RGB_MATRIX_ENABLE) && defined(KEYCHRON_RGB_ENABLE)
     extern void eeconfig_init_custom_rgb(void);
     eeconfig_init_custom_rgb();
+#endif
+#ifdef LATCHING_KEY_ENABLE
+    latching_key_init();
 #endif
 #if defined(ENCODER_ENABLE) && (PAL_USE_CALLBACKS == TRUE)
     encoder_cb_init();

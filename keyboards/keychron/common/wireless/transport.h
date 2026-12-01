@@ -16,6 +16,13 @@
 
 #pragma once
 
+#ifndef BLUETOOTH_MIN_TAP_INTERVAL_MS
+#    define BLUETOOTH_MIN_TAP_INTERVAL_MS 20
+#endif
+#ifndef P24G_MIN_TAP_INTERVAL_MS
+#    define P24G_MIN_TAP_INTERVAL_MS 8
+#endif
+
 typedef enum {
     TRANSPORT_NONE,
     TRANSPORT_USB       = 0x01 << 0,

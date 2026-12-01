@@ -40,6 +40,9 @@
 #        include "ckbt51.h"
 #    endif
 #endif
+#ifdef LATCHING_KEY_ENABLE
+#    include "latching_key.h"
+#endif
 #ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
 #    include "system_indicator.h"
 #endif
@@ -128,6 +131,9 @@ void get_support_feature(uint8_t *data) {
 #    endif
 #    if defined(BOOTLOADER_TRIGGER_ENABLE)
                         | FEATURE_BOOTLOADER_TRIGGER
+#    endif
+#    if defined(LATCHING_KEY_ENABLE)
+                        | FEATURE_LATCHING_KEY
 #    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                         | FEATURE_SYSTEM_INDICATOR
@@ -295,6 +301,12 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
                     bootloader_confirm_rx(data, length);
                     return true;
 #    endif
+#    if defined(LATCHING_KEY_ENABLE)
+                case LATCH_CFG_GET_COUNT ... LATCH_CFG_SET:
+                    latching_key_raw_hid_rx(data, length);
+                    break;
+#    endif
+
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                 case SYSTEM_INDICATOR_GET ... SYSTEM_INDICATOR_SET:
                     system_indicator_rx(data, length);
@@ -346,6 +358,17 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
 
 #    if defined(VIA_ENABLE)
 bool via_command_kb(uint8_t src, uint8_t *data, uint8_t length) {
+#        if defined(LATCHING_KEY_ENABLE)
+    if (data && length >= 6 && data[0] == id_dynamic_keymap_set_keycode) {
+        uint8_t  layer  = data[1];
+        uint8_t  row    = data[2];
+        uint8_t  col    = data[3];
+        uint16_t new_kc = ((uint16_t)data[4] << 8) | (uint16_t)data[5];
+        latching_key_on_keymap_set(layer, row, col, new_kc);
+        return false;
+    }
+#        endif
+
     return kc_raw_hid_rx(src, data, length);
 }
 
