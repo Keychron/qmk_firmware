@@ -89,7 +89,9 @@ void debounce_set(uint8_t new_debounce_type, uint8_t time, bool force);
  */
 
 bool debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool changed) {
-    if (debounce_func.debounce) debounce_func.debounce(raw, cooked, num_rows, changed);
+    if (debounce_func.debounce) {
+        return debounce_func.debounce(raw, cooked, num_rows, changed);
+    }
 
     return false;
 }

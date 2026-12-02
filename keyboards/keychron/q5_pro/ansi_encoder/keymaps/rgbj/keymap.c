@@ -233,23 +233,13 @@ bool rgb_matrix_effect_locked(uint8_t mode) {
 }
 
 /* The running debounce is stored on the keyboard. A flash does not replace
- * it, so boot moves an old asymmetric or shorter eager window up to this
- * keymap's setting. A longer eager window set in the Launcher is left
- * alone. */
+ * it, and a stored time of 0 turns debounce off. Boot always puts this
+ * keymap's defer window back, including over an eager window saved earlier. */
 void keyboard_post_init_user(void) {
-    uint8_t *cfg  = (uint8_t *)EECONFIG_BASE_DYNAMIC_DEBOUNCE;
-    uint8_t  type = eeprom_read_byte(cfg);
-    uint8_t  time = eeprom_read_byte(cfg + 1);
+    uint8_t *cfg = (uint8_t *)EECONFIG_BASE_DYNAMIC_DEBOUNCE;
 
-    if (type == DEBOUNCE_SYM_EAGER_PER_KEY && time >= DEBOUNCE && time <= 255) {
-        return;
-    }
-    if (type != DEBOUNCE_SYM_EAGER_PER_KEY && type != DEBOUNCE_ASYM_EAGER_DEFER_PER_KEY && type < DEBOUNCE_MAX) {
-        return;
-    }
-
-    debounce_set(DEBOUNCE_SYM_EAGER_PER_KEY, DEBOUNCE, true);
-    eeprom_update_byte(cfg, DEBOUNCE_SYM_EAGER_PER_KEY);
+    debounce_set(DEBOUNCE_SYM_DEFER_PER_KEY, DEBOUNCE, true);
+    eeprom_update_byte(cfg, DEBOUNCE_SYM_DEFER_PER_KEY);
     eeprom_update_byte(cfg + 1, DEBOUNCE);
 }
 

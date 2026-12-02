@@ -1,19 +1,17 @@
 #pragma once
 
-/* One tap was sometimes coming out as two or three of the same character.
- * Contact bounce is irregular, so the count changed from tap to tap.
+/* One tap was coming out as two of the same character, sometimes right
+ * away ("Thiss") and sometimes after later letters ("a acat", "cat a").
  *
- * Asymmetric eager-defer helped the release edge, but once a release was
- * accepted there was no lockout. A late bounce closed again and became a
- * second press. Symmetric eager per-key reports the press and the release
- * immediately, then ignores every edge on that key for this whole window,
- * so that late bounce cannot type again. 50ms matches what settles this
- * board without blocking normal typing speed.
+ * Eager debounce reports the press on the first sample, then ignores that
+ * key only until the window ends. A later scan that sees the key again is
+ * a new character. A longer eager window just moves that hole.
  *
- * Holding a key still works: the press is already accepted, and OS key
- * repeat does not need the bounce window. */
-#define DEFAULT_DEBOUNCE_TYPE DEBOUNCE_SYM_EAGER_PER_KEY
-#define DEBOUNCE 50
+ * Defer waits until the contact has stayed in the new state for this whole
+ * window. A one-scan glitch never becomes a letter. 46ms still lets a
+ * normal tap through, including holding a key for OS repeat. */
+#define DEFAULT_DEBOUNCE_TYPE DEBOUNCE_SYM_DEFER_PER_KEY
+#define DEBOUNCE 46
 
 /* After this long with no host colour frames, leave host mode and restore
  * the onboard effect from EEPROM. Long enough that a slow render tick does
