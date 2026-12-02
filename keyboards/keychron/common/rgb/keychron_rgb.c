@@ -144,7 +144,7 @@ static bool rgb_get_led_count(uint8_t *data) {
 
 static bool rgb_get_led_idx(uint8_t *data) {
     uint8_t row = data[0];
-    if (row > MATRIX_ROWS) return false;
+    if (row >= MATRIX_ROWS) return false;
 
     uint8_t  led_idx[128];
     uint32_t row_mask = 0;
