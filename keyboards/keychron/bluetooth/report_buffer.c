@@ -108,13 +108,13 @@ void report_buffer_task(void) {
     if (bluetooth_get_state() == BLUETOOTH_CONNECTED && (!report_buffer_is_empty() || retry) && report_buffer_next_inverval()) {
         bool pending_data = false;
 
+        /* Send each report once. Arming a blind retry here repeated the
+         * key-down up to 30 times before the key-up could leave the queue,
+         * so the computer still had the key held and typed it again. A full
+         * module fifo still sets retry from the ack handler. */
         if (!retry) {
             if (report_buffer_dequeue(&kb_rpt) && kb_rpt.type != REPORT_TYPE_NONE) {
-                if (sync_timer_read32() > 2) {
-                    pending_data      = true;
-                    retry             = RETPORT_RETRY_COUNT;
-                    retry_time_buffer = sync_timer_read32();
-                }
+                pending_data = true;
             }
         } else {
             if (sync_timer_elapsed32(retry_time_buffer) > 7) {
