@@ -15,12 +15,14 @@ Make example for this keyboard (after setting up your build environment):
     make keychron/c3_pro_8k/ansi:keychron
     make keychron/c3_pro_8k/iso:keychron
     make keychron/c3_pro_8k/jis:keychron
+    make keychron/c3_pro_8k/abnt2:keychron
 
 Flashing example for this keyboard:
 
     make keychron/c3_pro_8k/ansi:keychron:flash
     make keychron/c3_pro_8k/iso:keychron:flash
     make keychron/c3_pro_8k/jis:keychron:flash
+    make keychron/c3_pro_8k/abnt2:keychron:flash
 
 ## bootloader
 
