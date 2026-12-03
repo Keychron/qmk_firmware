@@ -13,6 +13,7 @@ SRC += \
      $(ANALOG_MATRX_DIR)/action_rapid_trigger.c \
      $(ANALOG_MATRX_DIR)/action_okmc.c \
      $(ANALOG_MATRX_DIR)/action_toggle.c \
+     $(ANALOG_MATRX_DIR)/action_dkr.c \
      $(ANALOG_MATRX_DIR)/action_joystick.c \
      $(ANALOG_MATRX_DIR)/action_xinput.c \
      $(ANALOG_MATRX_DIR)/action_socd.c \

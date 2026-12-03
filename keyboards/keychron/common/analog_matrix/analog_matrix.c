@@ -25,6 +25,7 @@
 #include "profile.h"
 #include "sqrt.h"
 #include "game_controller_common.h"
+#include "action_dkr.h"
 #include "nvm_eeprom_eeconfig_internal.h"
 
 #ifndef CAL_SAMPL_CNT
@@ -77,6 +78,11 @@ enum {
     AUTO_CALIB_ZERO_TRAVEL,
     AUTO_CALIB_FULL_TRAVEL,
     AUTO_CALIB_FINISHED,
+};
+
+enum {
+    FEATURE_AM_RESET_KEYS         = 0x01 << 1,
+    FEATURE_AM_DYNAMIC_KEY_REPEAT = 0x01 << 2,
 };
 
 enum {
@@ -163,8 +169,8 @@ static uint8_t convert_to_travel(uint8_t row, uint8_t col, uint16_t value) {
 }
 
 void update_key_config(uint8_t row, uint8_t col) {
-    analog_key_t *           p_key;
-    analog_key_config_t *    p_key_cfg;
+    analog_key_t            *p_key;
+    analog_key_config_t     *p_key_cfg;
     analog_matrix_profile_t *cur_prof = profile_get_current();
 
     p_key     = &analog_key_matrix[row][col];
@@ -172,6 +178,8 @@ void update_key_config(uint8_t row, uint8_t col) {
     // For debug purpose
     p_key->r = row;
     p_key->c = col;
+
+    if (p_key_cfg->adv_mode != AKM_DKR) dkr_key_remove(p_key);
 
     // Update basic mode
     if (p_key_cfg->mode == AKM_GLOBAL)
@@ -218,6 +226,8 @@ void update_key_config(uint8_t row, uint8_t col) {
         p_key->js_axis = p_key_cfg->js_axis;
     } else if (p_key_cfg->adv_mode == AKM_TOGGLE) {
         p_key->hold = 0;
+    } else if (p_key_cfg->adv_mode == AKM_DKR) {
+        dkr_key_init(p_key);
     } else
         p_key_cfg->adv_mode = 0;
 }
@@ -719,6 +729,9 @@ bool update_raw_value(uint8_t row, uint8_t col, uint16_t value) {
         case AKM_TOGGLE:
             ret = toggle_action(k);
             break;
+        case AKM_DKR:
+            ret = dkr_action(k);
+            break;
         default:
             ret = regular_trigger_action(k);
             break;
@@ -746,6 +759,9 @@ bool analog_matrix_get_key_state(uint8_t row, uint8_t col) {
 
         case AKM_TOGGLE:
             return k->hold;
+
+        case AKM_DKR:
+            return dkr_get_key_state(k);
 
         default:
             return false;
@@ -812,6 +828,7 @@ void analog_matrix_task(void) {
     calibrate();
     profile_indication_timer_check();
     socd_action();
+    dkr_task();
 #ifdef JOYSTICK_ENABLE
     extern void joystick_action_task(void);
     joystick_action_task();
@@ -870,6 +887,8 @@ void analog_matrix_rx(uint8_t *data, uint8_t length) {
     switch (cmd) {
         case AMC_GET_VERSION:
             data[2] = KC_ANALOG_MATRIX_VERSION & 0xFF;
+            data[3] = 0;
+            data[4] = FEATURE_AM_RESET_KEYS | FEATURE_AM_DYNAMIC_KEY_REPEAT;
             break;
 
         case AMC_GET_PROFILES_INFO:
@@ -1015,4 +1034,5 @@ void analog_matrix_clear_advance_keys(void) {
     extern void okmc_clear(void);
     okmc_clear();
     game_controller_clear();
+    dkr_clear();
 }

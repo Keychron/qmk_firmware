@@ -29,6 +29,8 @@ enum {
     AKM_DKS,
     AKM_GAMEPAD,
     AKM_TOGGLE,
+    AKM_SOCD,
+    AKM_DKR, // Dynamic key repeat
 };
 
 // Analog key state
@@ -67,6 +69,7 @@ typedef struct __attribute__((__packed__)){
     union {                         // 2 bytes
         uint8_t rpd_trig_sen;       // rapid trig sensitivity
         uint8_t okmc_idx;
+        uint8_t dkr_idx;
         uint8_t js_axis;            // joystick x/y axis
         uint8_t hold;
     };
@@ -89,6 +92,7 @@ typedef struct __attribute__((__packed__)) {
         uint8_t adv_mode_data;
         uint8_t okmc_idx;                   //  okmc setting index
         uint8_t js_axis;                    //  joystick x/y axis
+        uint8_t dkr_freq;                   //  dkr repeat frequency
     };
 } analog_key_config_t;
 // size of analog_key_config_t is 4 bytes

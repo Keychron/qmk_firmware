@@ -20,6 +20,7 @@
 #include "game_controller_common.h"
 #include "profile.h"
 #include "action_socd.h"
+#include "action_dkr.h"
 #include "eeconfig.h"
 #include "eeprom.h"
 #include "nvm_eeprom_eeconfig_internal.h"
@@ -94,6 +95,7 @@ enum {
     ADV_MODE_OKMC,
     ADV_MODE_GAME_CONTROLLER,
     ADV_MODE_TOGGLE,
+    ADV_MODE_DKR,
 };
 
 extern uint8_t  profile_gobal_mode[PROFILE_COUNT];
@@ -265,6 +267,14 @@ bool profile_set_adv_mode(uint8_t *data) {
         case ADV_MODE_TOGGLE:
             p_key_cfg->adv_mode      = AKM_TOGGLE;
             p_key_cfg->adv_mode_data = 0;
+            break;
+
+        case ADV_MODE_DKR:
+            /* DKR frequency is specified by the index */
+            if (dkr_list_is_full() || !dkr_freq_is_valid(index)) return false;
+
+            p_key_cfg->adv_mode = AKM_DKR;
+            p_key_cfg->dkr_freq = index;
             break;
 
         default:
