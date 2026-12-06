@@ -182,7 +182,7 @@ static bool per_key_rgb_get_led_color(uint8_t *data) {
     uint8_t start = data[0];
     uint8_t count = data[1];
 
-    if (count > 9) return false;
+    if (count > 9 || start + count > RGB_MATRIX_LED_COUNT) return false;
 
     for (uint8_t i = 0; i < count; i++) {
         data[1 + i * 3] = per_key_led[start + i].h;
@@ -197,7 +197,7 @@ static bool per_key_rgb_set_led_color(uint8_t *data) {
     uint8_t start = data[0];
     uint8_t count = data[1];
 
-    if (count > 9) return false;
+    if (count > 9 || start + count > RGB_MATRIX_LED_COUNT) return false;
 
     for (uint8_t i = 0; i < count; i++) {
         per_key_led[start + i].h = data[2 + i * 3];
