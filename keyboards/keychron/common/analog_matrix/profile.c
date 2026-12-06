@@ -117,7 +117,7 @@ void profile_init(bool reset) {
 
         eeprom_read_block(buf, (void *)EECONFIG_BASE_ANALOG_MATRIX, EECONFIG_SIZE_ANALOG_MATRIX);
 
-        current_profile_index = buf[OFFSET_CURRENT_PROFILE];
+        current_profile_index = eeprom_read_byte((uint8_t *)EECONFIG_BASE_HE_CURRENT_PROFILE);
         if (current_profile_index >= PROFILE_COUNT) current_profile_index = 0;
 
         cur_prof = &profile[current_profile_index];
@@ -161,7 +161,7 @@ bool profile_select(uint8_t prof_idx, bool indication) {
         update_travel_configs();
 
         eeprom_update_dword(EECONFIG_KEYBOARD, (EECONFIG_KB_DATA_VERSION));
-        analog_matrix_eeprom_update(&prof_idx, (void *)OFFSET_CURRENT_PROFILE, 1);
+        eeprom_update_byte((uint8_t *)EECONFIG_BASE_HE_CURRENT_PROFILE, prof_idx);
         analog_matrix_clear_advance_keys();
     }
     if (indication) {

@@ -582,11 +582,42 @@ void auto_caliration_check(uint8_t row, uint8_t col, uint16_t value) {
     }
 }
 
+/* Data written by firmware with EECONFIG_KB_DATA_VERSION_V4 kept the current profile index in byte
+ * OFFSET_CALIBRATION + 1, which is also the first byte of the calibration table (low byte of key [0][0]'s zero
+ * travel). Whichever was written last won. The external EEPROM only ever gets the calibration, so it still has the
+ * right byte: if the two copies differ, the emulated byte is the profile index (the last write was a profile
+ * switch) and the calibration byte is put back from the external EEPROM. */
+static void analog_matrix_eeconfig_migrate(void) {
+    if (eeprom_read_dword(EECONFIG_KEYBOARD) != EECONFIG_KB_DATA_VERSION_V4) return;
+
+    uint8_t *shared  = (uint8_t *)(EECONFIG_BASE_ANALOG_MATRIX + OFFSET_CALIBRATION + 1);
+    uint8_t  emu     = eeprom_read_byte(shared);
+    uint8_t  profile = 0;
+    uint32_t magic   = 0;
+    uint8_t  ext_calibrated = 0, ext = emu;
+
+    he_eeprom_read_block(&magic, 0, 4);
+    if (magic == VENDOR_ID) he_eeprom_read_block(&ext_calibrated, (void *)(EXTERNAL_EEPROM_OFFSET + OFFSET_CALIBRATION), 1);
+    if (ext_calibrated) {
+        he_eeprom_read_block(&ext, (void *)(EXTERNAL_EEPROM_OFFSET + OFFSET_CALIBRATION + 1), 1);
+        if (ext != emu) {
+            if (emu < PROFILE_COUNT) profile = emu;
+            eeprom_update_byte(shared, ext);
+        }
+    } else if (emu < PROFILE_COUNT && !eeprom_read_byte((uint8_t *)(EECONFIG_BASE_ANALOG_MATRIX + OFFSET_CALIBRATION))) {
+        profile = emu; // no calibration anywhere: the byte can only have been the profile index
+    }
+    eeprom_update_byte((uint8_t *)EECONFIG_BASE_HE_CURRENT_PROFILE, profile);
+    eeprom_update_dword(EECONFIG_KEYBOARD, EECONFIG_KB_DATA_VERSION);
+}
+
 void analog_matrix_eeconfig_init(void) {
     bool reset_profiles = false;
     if (!eeconfig_is_enabled()) {
         eeconfig_init();
         reset_profiles = true;
+    } else {
+        analog_matrix_eeconfig_migrate();
     }
 
     profile_init(reset_profiles);
