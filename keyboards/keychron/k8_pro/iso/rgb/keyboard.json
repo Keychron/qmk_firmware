@@ -1,7 +1,7 @@
 {
     "usb": {
         "pid": "0x0281",
-        "device_version": "1.0.1"
+        "device_version": "1.1.0"
     },
     "features": {
         "rgb_matrix": true
