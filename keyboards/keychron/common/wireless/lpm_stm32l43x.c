@@ -16,7 +16,7 @@
 
 /******************************************************************************
  *
- *  Filename:      lpm_stm32l432.c
+ *  Filename:      lpm_stm32l43x.c
  *
  *  Description:   Contains low power mode implementation
  *
@@ -55,9 +55,8 @@ void lpm_pre_wakeup(void) {
 }
 
 bool lpm_set(pm_t mode) {
-
     switch (mode) {
-#    ifdef LOW_POWER_RUN_MODE_ENABLE
+#ifdef LOW_POWER_RUN_MODE_ENABLE
         case PM_RUN:
             if (power_mode != PM_LOW_POWER_RUN)) return;
             /* Set main regulator */
@@ -76,7 +75,7 @@ bool lpm_set(pm_t mode) {
             PWR->CR1 |= PWR_CR1_LPR;
             return true;
             // break;
-#    endif
+#endif
         case PM_SLEEP:
             /* Wake source: Any interrupt or event */
             if (power_mode != PM_RUN) return false;
@@ -84,7 +83,7 @@ bool lpm_set(pm_t mode) {
             SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
             break;
 
-#    ifdef LOW_POWER_RUN_MODE_ENABLE
+#ifdef LOW_POWER_RUN_MODE_ENABLE
         case PM_LOW_POWER_SLEEP:
             /* Wake source: Any interrupt or event */
             if (power_mode != PM_LOW_POWER_RUN) return; /* Can only transit from PM_LOW_POWER_RUN */
@@ -93,7 +92,7 @@ bool lpm_set(pm_t mode) {
             __WFI();
             exit_low_power_mode();
             break;
-#    endif
+#endif
         case PM_STOP0:
             /* Wake source: Reset pin, all I/Os, BOR, PVD, PVM, RTC, LCD, IWDG,
                COMPx, USARTx, LPUART1, I2Cx, LPTIMx, USB, SWPMI */
@@ -171,7 +170,7 @@ void lpm_standby(pm_t mode) {
  * Here we reduce clock init time to less than 100us.
  */
 void stm32_clock_fast_init(void) {
-#if !STM32_NO_INIT
+#    if !STM32_NO_INIT
     /* Clocks setup.*/
     msi_init();   // 6.x us
     hsi16_init(); // 4.x us
@@ -193,12 +192,12 @@ void stm32_clock_fast_init(void) {
                      STM32_UART5SEL  | STM32_UART4SEL  | STM32_USART3SEL |
                      STM32_USART2SEL | STM32_USART1SEL | STM32_LPUART1SEL;
 /* clang-format on */
-#    if STM32_SAI2SEL != STM32_SAI2SEL_OFF
+#        if STM32_SAI2SEL != STM32_SAI2SEL_OFF
         ccipr |= STM32_SAI2SEL;
-#    endif
-#    if STM32_SAI1SEL != STM32_SAI1SEL_OFF
+#        endif
+#        if STM32_SAI1SEL != STM32_SAI1SEL_OFF
         ccipr |= STM32_SAI1SEL;
-#    endif
+#        endif
         RCC->CCIPR = ccipr;
     }
 
@@ -210,12 +209,12 @@ void stm32_clock_fast_init(void) {
     }
 
     /* Switching to the configured SYSCLK source if it is different from MSI.*/
-#    if (STM32_SW != STM32_SW_MSI)
+#        if (STM32_SW != STM32_SW_MSI)
     RCC->CFGR |= STM32_SW; /* Switches on the selected clock source.   */
     /* Wait until SYSCLK is stable.*/
     while ((RCC->CFGR & RCC_CFGR_SWS) != (STM32_SW << 2))
         ;
-#    endif
+#        endif
 
     /* Reduce the flash WS's for SYSCLK source if they are less than MSI WSs */
     if (STM32_FLASHBITS < STM32_MSI_FLASHBITS) {
@@ -223,7 +222,7 @@ void stm32_clock_fast_init(void) {
         while ((FLASH->ACR & FLASH_ACR_LATENCY_Msk) != (STM32_FLASHBITS & FLASH_ACR_LATENCY_Msk)) {
         }
     }
-#endif /* STM32_NO_INIT */
+#    endif /* STM32_NO_INIT */
 }
 #endif
 
@@ -243,10 +242,8 @@ void usb_power_disconnect(void) {
     PWR->CR2 &= ~PWR_CR2_USV;
 }
 
- void lpm_post_wakeup(void) {
+void lpm_post_wakeup(void) {
     hsi48_init();
-    /* Remove USB isolation.*/
-    // PWR->CR2 |= PWR_CR2_USV; /* PWR_CR2_USV is available on STM32L4x2xx and STM32L4x3xx devices only. */
     usb_power_connect();
     restart_usb_driver(&USBD1);
- }
+}

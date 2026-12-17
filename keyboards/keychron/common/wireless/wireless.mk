@@ -24,6 +24,10 @@ ifeq ($(strip $(MCU)), STM32F401)
 SRC += $(WIRELESS_DIR)/lpm_stm32f401.c
 endif
 
+ifeq ($(strip $(MCU)), $(filter $(MCU), STM32L432 STM32L433))
+SRC += $(WIRELESS_DIR)/lpm_stm32l43x.c
+endif
+
 ifeq ($(strip $(MCU)), WB32F3G71)
 SRC += $(WIRELESS_DIR)/lpm_wb32f3g71.c
 endif
