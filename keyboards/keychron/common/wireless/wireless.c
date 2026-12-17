@@ -530,14 +530,12 @@ void wireless_send_xinput(report_xinput_t *report) {
 void wireless_send_raw_hid(uint8_t *data, uint8_t len) {
 #ifdef RAW_ENABLE
     if (battery_is_critical_low()) return;
-    if (wireless_state == WT_PARING) return;
 
+    // Never reconnect here: layer notifications are sent on every wakeup without any key press
     if (wireless_state == WT_CONNECTED) {
         if (wireless_transport.send_raw_hid) {
             wireless_transport.send_raw_hid(data, len);
         }
-    } else if (wireless_state != WT_RESET) {
-        wireless_connect();
     }
 #endif
 }
