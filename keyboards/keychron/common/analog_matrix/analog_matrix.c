@@ -52,7 +52,9 @@
 #    define CONST_D1 -2.99368e-8
 #endif
 
-#define TRAVEL_POLYNOMIAL(x) (CONST_A1 + CONST_B1 * x + CONST_C1 * x * x + CONST_D1 * x * x * x)
+#ifndef TRAVEL_POLYNOMIAL
+#    define TRAVEL_POLYNOMIAL(x) (CONST_A1 + CONST_B1 * x + CONST_C1 * x * x + CONST_D1 * x * x * x)
+#endif
 
 enum {
     CALIB_OFF = 0,

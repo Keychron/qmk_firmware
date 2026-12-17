@@ -23,7 +23,9 @@
 #include "analog_matrix_eeconfig.h"
 #include "analog_matrix_type.h"
 
-#define FULL_TRAVEL_UNIT 40
+#ifndef FULL_TRAVEL_UNIT
+#    define FULL_TRAVEL_UNIT 40
+#endif
 
 #ifndef DEFAULT_ACTUATION_POINT
 #    define DEFAULT_ACTUATION_POINT 20

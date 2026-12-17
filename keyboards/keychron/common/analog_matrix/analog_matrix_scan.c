@@ -24,6 +24,8 @@
 #    include "lpm.h"
 #endif
 
+#ifndef CUSTOM_ANALOG_MATRIX_SCAN
+
 #ifndef HC164_DS
 #    define HC164_DS B3
 #endif
@@ -375,3 +377,5 @@ void matrix_enter_low_power(void) {
         }
     }
 }
+
+#endif // CUSTOM_ANALOG_MATRIX_SCAN
