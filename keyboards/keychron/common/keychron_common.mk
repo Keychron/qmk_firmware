@@ -36,6 +36,11 @@ ifeq ($(strip $(LED_MATRIX_ENABLE)), yes)
 OPT_DEFS += -DLED_MATRIX_BRIGHTNESS_TURN_OFF_VAL=48
 endif
 
+ifeq ($(strip $(BATTERY_REPORT_ENABLE)), yes)
+OPT_DEFS += -DBATTERY_REPORT_ENABLE
+SRC += $(KEYCHRON_COMMON_DIR)/battery_report.c
+endif
+
 ifeq ($(strip $(USB_REPORT_INTERVAL_ENABLE)), yes)
 OPT_DEFS += -DUSB_REPORT_INTERVAL_ENABLE
 SRC += $(KEYCHRON_COMMON_DIR)/usb_report_rate.c

@@ -131,6 +131,38 @@ if __name__ == '__main__':
     ])
 ```
 
+## Keychron Battery Report {#keychron-battery-report}
+
+Keychron keyboards with a 2.4 GHz receiver can report their battery level over Raw HID. This is disabled by default. To enable it, add the following to the keyboard's `rules.mk`, above the line that includes `keychron_common.mk`:
+
+```make
+BATTERY_REPORT_ENABLE = yes
+```
+
+Raw HID must be enabled too, which `VIA_ENABLE = yes` does.
+
+|Byte|Description                                                     |
+|----|----------------------------------------------------------------|
+|0   |`0xA4`                                                          |
+|1   |Battery level in percent, `0xFF` if it has not been measured yet|
+|2-3 |Battery voltage in mV, little endian                            |
+|4   |`0` on battery, `1` charging, `2` fully charged                 |
+|5   |Active transport: `1` USB, `2` Bluetooth, `4` 2.4 GHz           |
+|6   |Reserved, `0`                                                   |
+|7-8 |USB Product ID of the keyboard, little endian                   |
+
+* **USB:** send a report that starts with `0xA4`, and the keyboard answers with the battery report.
+* **2.4 GHz:** the keyboard sends the report to the receiver by itself, so the host only has to listen. Use the Product ID to tell apart several keyboards.
+
+The level is calculated from the voltage, so it reads high while the keyboard is charging. Keyboards without `BAT_CHARGING_PIN` cannot detect the end of charging, and report `2` when the level reaches 100% with USB power connected.
+
+The timing of the 2.4 GHz reports can be changed in `config.h`:
+
+|Define                      |Default|Description                                                                      |
+|----------------------------|-------|---------------------------------------------------------------------------------|
+|`BATTERY_REPORT_INTERVAL`   |`2000` |Time between two reports, in milliseconds                                        |
+|`BATTERY_REPORT_ACTIVE_TIME`|`60000`|How long reports continue after the last input or charger change, in milliseconds|
+
 ## API {#api}
 
 ### `void raw_hid_receive(uint8_t *data, uint8_t length)` {#api-raw-hid-receive}

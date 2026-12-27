@@ -63,6 +63,7 @@ static uint8_t  bat_empty                = 0;
 static uint8_t  critical_low             = 0;
 static uint8_t  bat_state;
 static uint8_t  power_on_sample = 0;
+static bool     measured        = false;
 
 void battery_init(void) {
     bat_state = BAT_NOT_CHARGING;
@@ -138,7 +139,25 @@ __attribute__((weak)) void battery_calculate_voltage(bool src_bt, uint16_t value
 }
 
 void battery_set_voltage(uint16_t value) {
-    voltage = value;
+    voltage  = value;
+    measured = true;
+}
+
+/* Until the first sample arrives, voltage holds FULL_VOLTAGE_VALUE and reads as 100% */
+bool battery_is_measured(void) {
+    return measured;
+}
+
+/* Boards without BAT_CHARGING_PIN only know that USB power is present, so full is inferred from the voltage */
+uint8_t battery_get_charging_state(void) {
+    if (!usb_power_connected()) {
+        return BAT_NOT_CHARGING;
+    }
+#if defined(BAT_CHARGING_PIN)
+    return gpio_read_pin(BAT_CHARGING_PIN) == BAT_CHARGING_LEVEL ? BAT_CHARGING : BAT_FULL_CHARGED;
+#else
+    return battery_get_percentage() < 100 ? BAT_CHARGING : BAT_FULL_CHARGED;
+#endif
 }
 
 uint16_t battery_get_voltage(void) {
@@ -195,6 +214,14 @@ void battery_timer_reset(void) {
     bat_monitor_timer_buffer = rtc_timer_read_ms();
 }
 
+static void battery_restart_measure_timer(void) {
+    bat_monitor_timer_buffer = rtc_timer_read_ms();
+    if (bat_monitor_timer_buffer > RTC_MAX_TIME) {
+        bat_monitor_timer_buffer = 0;
+        rtc_timer_clear();
+    }
+}
+
 void battery_task(void) {
     uint32_t t = rtc_timer_elapsed_ms(bat_monitor_timer_buffer);
     if ((get_transport() & TRANSPORT_WIRELESS) && (wireless_get_state() == WT_CONNECTED || battery_power_on_sample())) {
@@ -217,16 +244,19 @@ void battery_task(void) {
             battery_check_empty();
             battery_check_critical_low();
 
-            bat_monitor_timer_buffer = rtc_timer_read_ms();
-            if (bat_monitor_timer_buffer > RTC_MAX_TIME) {
-                bat_monitor_timer_buffer = 0;
-                rtc_timer_clear();
-            }
+            battery_restart_measure_timer();
 
             battery_measure();
             if (power_on_sample < VOLTAGE_POWER_ON_MEASURE_COUNT) power_on_sample++;
         }
     }
+#if defined(BATTERY_REPORT_ENABLE)
+    else if (get_transport() == TRANSPORT_USB && usb_power_connected() && t > VOLTAGE_MEASURE_INTERVAL && !lkbt51_dfu_in_progress()) {
+        /* Keep the raw HID battery report fresh on the cable too, but stay out of a wireless module update */
+        battery_restart_measure_timer();
+        battery_measure();
+    }
+#endif
 
     if ((bat_empty || critical_low) && usb_power_connected()) {
         bat_empty    = false;
