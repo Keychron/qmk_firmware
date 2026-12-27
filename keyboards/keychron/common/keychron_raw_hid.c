@@ -32,6 +32,10 @@
 #ifdef SNAP_CLICK_ENABLE
 #    include "snap_click.h"
 #endif
+#ifdef BATTERY_REPORT_ENABLE
+#    include "battery_report.h"
+#    include "usb_descriptor.h"
+#endif
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
 #    include "wireless.h"
 #    ifdef LK_WIRELESS_ENABLE
@@ -128,6 +132,18 @@ void kc_raw_hid_send(uint8_t src, uint8_t *data, uint8_t len) {
 #    endif
 }
 
+#    ifdef BATTERY_REPORT_ENABLE
+void battery_report_task(void) {
+    if (lkbt51_dfu_in_progress() || !battery_report_is_due()) {
+        return;
+    }
+
+    uint8_t data[RAW_EPSIZE] = {0};
+    battery_report_fill(data);
+    kc_raw_hid_send(RAW_HID_SRC_WIRELESS, data, RAW_EPSIZE);
+}
+#    endif
+
 bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
 #    if defined(ANANLOG_MATRIX) && defined(VIA_ENABLE)
     if (src == RAW_HID_SRC_USB && data[0] == id_get_keyboard_value && data[1] == id_switch_matrix_state) {
@@ -167,6 +183,12 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
             data[1] = get_highest_layer(default_layer_state);
             data[2] = get_highest_layer(layer_state);
             break;
+
+#    ifdef BATTERY_REPORT_ENABLE
+        case KC_GET_BATTERY:
+            battery_report_fill(data);
+            break;
+#    endif
 
         case KC_MISC_CMD_GROUP:
             switch (data[1]) {
