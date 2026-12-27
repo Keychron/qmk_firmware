@@ -155,12 +155,18 @@ enum{
 
 // clang-format on
 
+#ifndef LKBT51_DFU_TIMEOUT_MS
+#    define LKBT51_DFU_TIMEOUT_MS 30000
+#endif
+
 static uint8_t  payload[PACKET_MAX_LEN];
 static uint8_t  reg_offset          = 0xFF;
 static uint8_t  expect_len          = 22;
 static uint16_t connection_interval = 1;
 static uint32_t wake_time;
 static uint32_t factory_reset_timer = 0;
+static uint32_t dfu_timer           = 0;
+static bool     dfu_active          = false;
 
 #ifdef LKBT51_RESET_PIN
 static volatile uint32_t lkbt51_last_comm_time = 0;
@@ -773,6 +779,15 @@ void lkbt51_dfu_tx(uint8_t rsp, uint8_t* data, uint8_t len, uint8_t sn) {
     }
 }
 #endif
+
+/* True until the host has sent no update command to the module for a while */
+bool lkbt51_dfu_in_progress(void) {
+    if (dfu_active && timer_elapsed32(dfu_timer) > LKBT51_DFU_TIMEOUT_MS) {
+        dfu_active = false;
+    }
+    return dfu_active;
+}
+
 void lkbt51_dfu_rx(uint8_t* data, uint8_t length) {
     if (data[0] == 0xAA && (data[1] == 0x55 || data[1] == 0x56) && data[2] == (~data[3] & 0xFF)) {
         uint16_t checksum    = 0;
@@ -798,6 +813,8 @@ void lkbt51_dfu_rx(uint8_t* data, uint8_t length) {
         }
 
         if ((payload[0] & 0xF0) == 0x60) {
+            dfu_timer  = timer_read32();
+            dfu_active = true;
             lkbt51_wake();
             lkbt51_send_cmd(payload, payload_len - 2, data[1] == 0x56, retry);
         }

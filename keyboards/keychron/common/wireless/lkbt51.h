@@ -134,6 +134,7 @@ void lkbt51_set_ms_swift_pair_name(const char* name);
 void lkbt51_factory_reset(uint8_t p2p4g_clr_msk);
 void lkbt51_int_pin_test(bool enable);
 void lkbt51_dfu_rx(uint8_t* data, uint8_t length);
+bool lkbt51_dfu_in_progress(void);
 void lkbt51_radio_test(uint8_t channel);
 void lkbt51_write_customize_data(uint8_t* data, uint8_t len);
 bool lkbt51_read_customize_data(uint8_t* data, uint8_t len);

@@ -28,6 +28,9 @@
 #ifdef ANANLOG_MATRIX
 #include "profile.h"
 #endif
+#ifdef BATTERY_REPORT_ENABLE
+#    include "battery_report.h"
+#endif
 
 __attribute__((weak)) bool process_record_keychron_kb(uint16_t keycode, keyrecord_t *record) {
     return true;
@@ -120,6 +123,9 @@ void keychron_task(void) {
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
     extern void wireless_tasks(void);
     wireless_tasks();
+#endif
+#if defined(BATTERY_REPORT_ENABLE) && defined(RAW_ENABLE)
+    battery_report_task();
 #endif
 #ifdef FACTORY_TEST_ENABLE
     factory_test_task();
