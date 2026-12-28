@@ -1199,7 +1199,7 @@ const USB_Descriptor_String_t PROGMEM SerialNumberString = {
 #        endif // defined(__AVR__)
 
 #        ifndef SERIAL_NUMBER_LENGTH
-#            define SERIAL_NUMBER_LENGTH (sizeof(hardware_id_t) * 2)
+#            define SERIAL_NUMBER_LENGTH (sizeof(((hardware_id_t *)0)->data) * 2)
 #        endif
 
 #        define SERIAL_NUMBER_DESCRIPTOR_SIZE                                            \
@@ -1220,8 +1220,8 @@ void set_serial_number_descriptor(void) {
     USB_Descriptor_String_t* desc      = (USB_Descriptor_String_t*)SerialNumberString;
 
     // Copy across nibbles from the hardware ID as unicode hex characters
-    int      length = MIN(sizeof(id) * 2, SERIAL_NUMBER_LENGTH);
-    uint8_t* p      = (uint8_t*)&id;
+    int      length = MIN(sizeof(id.data) * 2, SERIAL_NUMBER_LENGTH);
+    uint8_t* p      = (uint8_t*)id.data;
     for (int i = 0; i < length; i += 2) {
         desc->UnicodeString[i + 0] = hex_str[p[i / 2] >> 4];
         desc->UnicodeString[i + 1] = hex_str[p[i / 2] & 0xF];

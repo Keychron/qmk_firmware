@@ -11,10 +11,12 @@ __attribute__((weak)) hardware_id_t get_hardware_id(void) {
     void flash_get_unique_id(uint8_t *);
 
     flash_get_unique_id((uint8_t *)&id);
+    id.length = 8;
 #elif defined(UID_BASE)
     id.data[0] = (uint32_t)(*((uint32_t *)UID_BASE));
     id.data[1] = (uint32_t)(*((uint32_t *)(UID_BASE + 4)));
     id.data[2] = (uint32_t)(*((uint32_t *)(UID_BASE + 8)));
+    id.length = 12;
 #endif
     return id;
 }

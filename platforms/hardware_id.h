@@ -10,7 +10,8 @@
  * Ensure this is sized to cover all hardware scenarios
  */
 typedef struct hardware_id_t {
-    uint32_t data[4];
+    uint32_t data[4]; /**< Hardware unique ID bytes */
+    uint8_t  length;  /**< Number of valid bytes in data */
 } hardware_id_t;
 
 /** \brief Query the devices "unique" ID

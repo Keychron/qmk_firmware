@@ -45,6 +45,7 @@
 #    include "system_indicator.h"
 #endif
 #include "config.h"
+#include "hardware_id.h"
 #include "version.h"
 #ifdef STATE_NOTIFY_ENABLE
 #    include "state_notify.h"
@@ -543,16 +544,15 @@ void factory_test_rx(bool usb, uint8_t *data, uint8_t length) {
                 factory_test_send(usb, payload, len);
             } break;
 
-            case FACTORY_TEST_CMD_GET_DEVICE_ID:
-                payload[len++] = FACTORY_TEST_CMD_GET_DEVICE_ID;
-                payload[len++] = 12; // UUID length
-                memcpy(&payload[len], (uint32_t *)UID_BASE, 4);
-                memcpy(&payload[len + 4], (uint32_t *)UID_BASE + 4, 4);
-                memcpy(&payload[len + 8], (uint32_t *)UID_BASE + 8, 4);
-
-                len += 12;
-                factory_test_send(usb, payload, len);
+            case FACTORY_TEST_CMD_GET_DEVICE_ID: {
+                hardware_id_t id = get_hardware_id();
+                payload[len++]   = FACTORY_TEST_CMD_GET_DEVICE_ID;
+                payload[len++]   = id.length;
+                memcpy(&payload[len], id.data, id.length);
+                len += id.length;
+                factory_test_send(true, payload, len);
                 break;
+            }
         }
     }
 }
