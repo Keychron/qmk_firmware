@@ -176,7 +176,20 @@ const rgb_matrix_driver_t rgb_matrix_driver = {
     .set_color     = aw20216s_set_color,
     .set_color_all = aw20216s_set_color_all,
 };
-
+#elif defined(RGB_MATRIX_WB20144P)
+const rgb_matrix_driver_t rgb_matrix_driver = {
+    .init = wb20144p_init_drivers,
+    .flush = wb20144p_flush,
+    .set_color = wb20144p_set_color,
+    .set_color_all = wb20144p_set_color_all,
+#        if defined(RGB_MATRIX_DRIVER_SHUTDOWN_ENABLE)
+    .shutdown = wb20144p_shutdown,
+    .exit_shutdown = wb20144p_exit_shutdown,
+#        endif
+#        if defined(RGB_MATRIX_DRIVER_GET_TOTAL_DUTY_RATIO_ENABLE)
+    .get_total_duty_ratio = wb20144p_get_total_duty_ratio
+#        endif
+};
 #elif defined(RGB_MATRIX_WS2812)
 #    if defined(RGBLIGHT_WS2812)
 #        pragma message "Cannot use RGBLIGHT and RGB Matrix using WS2812 at the same time."
