@@ -29,7 +29,7 @@
  * FIXME: Needs doc
  */
 uint8_t has_anykey(void) {
-#if defined(NKRO_ENABLE) && defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && defined(ADAPTIVE_NKRO_ENABLE)
     return kb_keys_count + nkro_bit_count;
 #else
     uint8_t cnt = 0;
@@ -54,7 +54,7 @@ uint8_t has_anykey(void) {
  * FIXME: Needs doc
  */
 uint8_t get_first_key(void) {
-#if defined(NKRO_ENABLE) && !defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && !defined(ADAPTIVE_NKRO_ENABLE)
     if (host_can_send_nkro() && keymap_config.nkro) {
         uint8_t i = 0;
         for (; i < NKRO_REPORT_BITS && !nkro_report->bits[i]; i++)
@@ -75,7 +75,7 @@ bool is_key_pressed(uint8_t key) {
         return false;
     }
 #ifdef NKRO_ENABLE
-#    ifdef APDAPTIVE_NKRO_ENABLE
+#    ifdef ADAPTIVE_NKRO_ENABLE
     if (host_can_send_nkro() && nkro_bit_count) {
         if ((key >> 3) < NKRO_REPORT_BITS && (nkro_report->bits[key >> 3] & 1 << (key & 7))) return true;
     }
@@ -115,7 +115,7 @@ void add_key_byte(report_keyboard_t* keyboard_report, uint8_t code) {
     if (i == KEYBOARD_REPORT_KEYS) {
         if (empty != -1) {
             keyboard_report->keys[empty] = code;
-#if defined(NKRO_ENABLE) && defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && defined(ADAPTIVE_NKRO_ENABLE)
             kb_report_changed |= KB_RPT_STD;
             ++kb_keys_count;
 #endif
@@ -131,7 +131,7 @@ void del_key_byte(report_keyboard_t* keyboard_report, uint8_t code) {
     for (uint8_t i = 0; i < KEYBOARD_REPORT_KEYS; i++) {
         if (keyboard_report->keys[i] == code) {
             keyboard_report->keys[i] = 0;
-#if defined(NKRO_ENABLE) && defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && defined(ADAPTIVE_NKRO_ENABLE)
             kb_report_changed |= KB_RPT_STD;
             --kb_keys_count;
 #endif
@@ -146,7 +146,7 @@ void del_key_byte(report_keyboard_t* keyboard_report, uint8_t code) {
  */
 void add_key_bit(report_nkro_t* nkro_report, uint8_t code) {
     if ((code >> 3) < NKRO_REPORT_BITS) {
-#    ifdef APDAPTIVE_NKRO_ENABLE
+#    ifdef ADAPTIVE_NKRO_ENABLE
         if ((nkro_report->bits[code >> 3] & (1 << (code & 7))) == 0) {
             kb_report_changed |= KB_RPT_NKRO;
             ++nkro_bit_count;
@@ -165,7 +165,7 @@ void add_key_bit(report_nkro_t* nkro_report, uint8_t code) {
 bool del_key_bit(report_nkro_t* nkro_report, uint8_t code) {
     bool found = false;
     if ((code >> 3) < NKRO_REPORT_BITS) {
-#    ifdef APDAPTIVE_NKRO_ENABLE
+#    ifdef ADAPTIVE_NKRO_ENABLE
         if (nkro_report->bits[code >> 3] & (1 << (code & 7))) {
             nkro_report->bits[code >> 3] &= ~(1 << (code & 7));
             kb_report_changed |= KB_RPT_NKRO;
@@ -188,7 +188,7 @@ bool del_key_bit(report_nkro_t* nkro_report, uint8_t code) {
  */
 void add_key_to_report(uint8_t key) {
 #ifdef NKRO_ENABLE
-#    ifdef APDAPTIVE_NKRO_ENABLE
+#    ifdef ADAPTIVE_NKRO_ENABLE
     if (host_can_send_nkro() && kb_keys_count == KEYBOARD_REPORT_KEYS) {
 #    else
     if (host_can_send_nkro() && keymap_config.nkro) {
@@ -206,7 +206,7 @@ void add_key_to_report(uint8_t key) {
  */
 void del_key_from_report(uint8_t key) {
 #ifdef NKRO_ENABLE
-#    ifdef APDAPTIVE_NKRO_ENABLE
+#    ifdef ADAPTIVE_NKRO_ENABLE
     if (host_can_send_nkro() && nkro_bit_count && del_key_bit(nkro_report, key)) return;
 #    else
     if (host_can_send_nkro() && keymap_config.nkro) {
@@ -225,7 +225,7 @@ void del_key_from_report(uint8_t key) {
 void clear_keys_from_report(void) {
     // not clear mods
 #ifdef NKRO_ENABLE
-#    ifdef APDAPTIVE_NKRO_ENABLE
+#    ifdef ADAPTIVE_NKRO_ENABLE
     if (host_can_send_nkro()) {
         memset(nkro_report->bits, 0, sizeof(nkro_report->bits));
         kb_report_changed |= KB_RPT_NKRO;
@@ -238,7 +238,7 @@ void clear_keys_from_report(void) {
 #    endif
 #endif
     memset(keyboard_report->keys, 0, sizeof(keyboard_report->keys));
-#if defined(NKRO_ENABLE) && defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && defined(ADAPTIVE_NKRO_ENABLE)
     kb_report_changed |= KB_RPT_STD;
 #endif
 }

@@ -26,10 +26,10 @@ void nkro_rx(uint8_t *data, uint8_t length) {
         case NKRO_GET:
             data[2] = KC_SUCCESS;
             data[3] = ((keymap_config.nkro ? 0x01 : 0x00) << 0)
-#if defined(NKRO_ENABLE) && !defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && !defined(ADAPTIVE_NKRO_ENABLE)
                       | (0x01 << 1)
 #endif
-#ifdef APDAPTIVE_NKRO_ENABLE
+#ifdef ADAPTIVE_NKRO_ENABLE
                       | (0x01 << 2)
 #endif
                       ;
@@ -39,7 +39,7 @@ void nkro_rx(uint8_t *data, uint8_t length) {
             if (data[2] > 1) {
                 data[2] = KC_FAIL;
             } else {
-#if defined(NKRO_ENABLE) && !defined(APDAPTIVE_NKRO_ENABLE)
+#if defined(NKRO_ENABLE) && !defined(ADAPTIVE_NKRO_ENABLE)
                 keymap_config.nkro = data[2];
                 eeconfig_update_keymap(keymap_config.raw);
                 data[2] = KC_SUCCESS;

@@ -44,7 +44,7 @@ enum hid_report_ids {
 
 #define IS_VALID_REPORT_ID(id) ((id) >= REPORT_ID_ALL && (id) <= REPORT_ID_COUNT)
 
-#ifdef APDAPTIVE_NKRO_ENABLE
+#ifdef ADAPTIVE_NKRO_ENABLE
 /* Keyboard report type */
 #define KB_RPT_MASK(n) (1 << (n))
 enum kb_reports {
