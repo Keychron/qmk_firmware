@@ -316,9 +316,9 @@ void lkbt51_send_cmd(uint8_t* payload, uint8_t len, bool ack_enable, bool retry)
 
 #if HAL_USE_SPI
     if ((payload[0] & 0xF0) == 0x60)
-        expect_len = 64;
+        expect_len = PACKET_MAX_LEN - 4;
     else
-        expect_len = 64;
+        expect_len = PACKET_MAX_LEN - 4;
 
     spiStart(&WT_DRIVER, &spicfg);
     spiSelect(&WT_DRIVER);
@@ -893,14 +893,13 @@ static void lkbt51_event_handler(uint8_t evt_type, uint8_t* data, uint8_t len, u
 
 void lkbt51_task(void) {
 #define VALID_DATA_START_INDEX 4
-#define BUFFER_SIZE 64
 
     static bool    wait_for_new_pkt = true;
     static uint8_t len              = 0xff;
     static uint8_t sn               = 0;
 
     if (gpio_read_pin(WIRELESS_TO_MCU_INT_PIN) == 0) {
-        uint8_t buf[BUFFER_SIZE] = {0};
+        uint8_t buf[PACKET_MAX_LEN] = {0};
         lkbt51_read(buf, expect_len);
 
         uint8_t* pbuf = buf + VALID_DATA_START_INDEX;
@@ -987,18 +986,19 @@ void lkbt51_task(void) {
 
         pbuf = buf;
         if (wait_for_new_pkt) {
-            for (uint8_t i = 10; i < BUFFER_SIZE - 5; i++) {
+            for (uint8_t i = 10; i < PACKET_MAX_LEN - 5; i++) {
                 if (buf[i] == 0xAA && buf[i + 1] == 0x57     // Packet Head
                     && (~buf[i + 2] & 0xFF) == buf[i + 3]) { // Check wheather len is valid
                     len              = buf[i + 2];
                     sn               = buf[i + 4];
                     pbuf             = &buf[i + 5];
                     wait_for_new_pkt = false;
+                    break;
                 }
             }
         }
 
-        if (!wait_for_new_pkt && BUFFER_SIZE - 5 >= len) {
+        if (!wait_for_new_pkt && PACKET_MAX_LEN - 5 >= len) {
             wait_for_new_pkt = true;
 
             uint16_t checksum = 0;

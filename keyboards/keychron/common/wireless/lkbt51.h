@@ -39,7 +39,7 @@
 
 #define PACKECT_HEADER_LEN 5
 #define BDA_LEN 6
-#define PACKET_MAX_LEN 64
+#define PACKET_MAX_LEN 66
 #define P24G_INDEX 24
 
 enum {
