@@ -676,7 +676,11 @@ bool wireless_lpm_set(uint8_t *data) {
     index += sizeof(backlit_disable_time);
     memcpy(&connected_idle_time, &data[index], sizeof(connected_idle_time));
 
+#    if defined(LED_MATRIX_ENABLE) || defined(RGB_MATRIX_ENABLE)
     if (backlit_disable_time < 5 || connected_idle_time < 60) {
+#    else
+    if (connected_idle_time < 60) {
+#    endif
         wireless_config_load();
         return false;
     }
