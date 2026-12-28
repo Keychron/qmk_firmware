@@ -87,6 +87,9 @@ static key_combination_t key_comb_list[] = {
     {2, {KC_LWIN, KC_E}},
     {3, {KC_LSFT, KC_LCMD, KC_4}},
     {2, {KC_LWIN, KC_C}},
+#ifdef KC_VOICE
+    {2, {KC_LWIN, KC_H}},
+#endif
 #ifdef WIN_LOCK_SCREEN_ENABLE
     {2, {KC_LWIN, KC_L}},
 #endif
@@ -192,6 +195,20 @@ bool process_record_keychron_common(uint16_t keycode, keyrecord_t *record) {
                 unregister_code(mac_keycode[keycode - KC_LOPTN]);
             }
             return false; // Skip all further processing of this key
+#ifdef KC_GLOBE
+        case KC_GLOBE:
+            host_consumer_send(record->event.pressed ? AC_NEXT_KEYBOARD_LAYOUT_SELECT : 0);
+            break;
+#endif
+#ifdef KC_FOCUS
+        case KC_FOCUS:
+            if (record->event.pressed) {
+                host_system_send(0x9B);
+            } else {
+                host_system_send(0x00);
+            }
+            break;
+#endif
 #ifdef KC_SIRI
         case KC_SIRI:
             if (record->event.pressed) {
@@ -213,6 +230,9 @@ bool process_record_keychron_common(uint16_t keycode, keyrecord_t *record) {
 #endif
 #ifdef KC_CTANA
         case KC_CTANA:
+#endif
+#ifdef KC_VOICE
+        case KC_VOICE:
 #endif
 #ifdef WIN_LOCK_SCREEN_ENABLE
         case KC_WLCK:
@@ -289,6 +309,24 @@ bool process_record_keychron_common(uint16_t keycode, keyrecord_t *record) {
             }
             break;
 #endif
+#ifdef MAC_LCHR
+        case MAC_LCHR:
+            if (record->event.pressed) {
+                SEND_STRING(SS_LGUI(" ")  // Command + Space
+                            SS_DELAY(300) // Delay to allow the spot light to open
+                            "https://launcher.keychron.com\n" SS_TAP(X_ENTER));
+            }
+            return false;
+#endif
+#ifdef WIN_LCHR
+        case WIN_LCHR:
+            if (record->event.pressed) {
+                SEND_STRING(SS_LGUI("r")  // Win+R
+                            SS_DELAY(300) // Delay to allow the run dialog to open
+                            "https://launcher.keychron.com" SS_TAP(X_ENTER));
+            }
+            return false;
+#endif
         default:
             return true; // Process all other keycodes normally
     }
@@ -344,7 +382,6 @@ void keychron_common_task(void) {
     }
 #endif
 }
-
 
 #if defined(ENCODER_ENABLE) && (PAL_USE_CALLBACKS == TRUE)
 static void encoder_pad_pins(void *param) {

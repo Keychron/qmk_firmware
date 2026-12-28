@@ -20,8 +20,15 @@
 #include <assert.h>
 #include "keycodes.h"
 
+#ifndef KEYCHRON_KEYCODE_VERSION
+#    define KEYCHRON_KEYCODE_VERSION 1
+#endif
+
+#if KEYCHRON_KEYCODE_VERSION >= 2 && !defined(KEYBOARD_SHARED_EP)
+#    error "KEYBOARD_SHARED_EP must be defined when KEYCHRON_KEYCODE_VERSION is 2 or above, which is required by the globe key (KC_GLOBE)"
+#endif
+
 #ifndef CUSTOM_KEYCODES_ENABLE
-// clang-format off
 enum {
     KC_LOPTN = QK_KB_0,
     KC_ROPTN,
@@ -29,98 +36,93 @@ enum {
     KC_RCMMD,
     KC_MAC_MISSION_CONTROL,
     KC_MAC_LAUCHPAD,
+#    if KEYCHRON_KEYCODE_VERSION >= 2
+    KC_MAC_GLOBE,
+    KC_MAC_FOCUS,
+#    endif
     KC_WIN_TASK_VIEW,
     KC_WIN_FILE_EXPLORER,
     KC_MAC_SCREEN_SHOT,
     KC_WIN_CORTANA,
-#ifdef WIN_LOCK_SCREEN_ENABLE
+#    if KEYCHRON_KEYCODE_VERSION >= 2
+    KC_VOICE_TYPING,
+#    endif
+#    ifdef WIN_LOCK_SCREEN_ENABLE
     KC_WIN_LOCK_SCREEN,
-    __KC_WIN_LOCK_SCREEN_NEXT,
-#else
-    __KC_WIN_LOCK_SCREEN_NEXT = KC_WIN_CORTANA + 1,
-#endif
-#ifdef MAC_LOCK_SCREEN_ENABLE
-    KC_MAC_LOCK_SCREEN = __KC_WIN_LOCK_SCREEN_NEXT,
-    __KC_MAC_LOCK_SCREEN_NEXT,
-#else
-    __KC_MAC_LOCK_SCREEN_NEXT = __KC_WIN_LOCK_SCREEN_NEXT,
-#endif
-    KC_MAC_SIRI = __KC_MAC_LOCK_SCREEN_NEXT,
-#if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
+#    endif
+#    ifdef MAC_LOCK_SCREEN_ENABLE
+    KC_MAC_LOCK_SCREEN,
+#    endif
+    KC_MAC_SIRI,
+#    if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
     BT_HST1,
     BT_HST2,
     BT_HST3,
-#if (defined(P24G_MODE_SELECT_PIN) || defined(KEYCOMBO_CONN_SWITCH_ENABLE)) && !defined(KC_BLUETOOTH_ENABLE)
+#        if (defined(P24G_MODE_SELECT_PIN) || defined(KEYCOMBO_CONN_SWITCH_ENABLE)) && !defined(KC_BLUETOOTH_ENABLE)
     P2P4G,
-    __P2P4G_NEXT,
-#else
-    __P2P4G_NEXT = BT_HST3 + 1,
-#endif
-#if defined(KEYCOMBO_CONN_SWITCH_ENABLE)
-    TP_USB = __P2P4G_NEXT,
-    __TP_USB_NEXT,
-#else
-    __TP_USB_NEXT = __P2P4G_NEXT,
-#endif
-    BAT_LVL = __TP_USB_NEXT,
-    __BAT_LVL_NEXT = BAT_LVL + 1,
-#else
-    BT_HST1 = KC_NO,
-    BT_HST2 = KC_NO,
-    BT_HST3 = KC_NO,
-    P2P4G   = KC_NO,
-#if defined(KEYCOMBO_CONN_SWITCH_ENABLE)
-    TP_USB  = KC_NO,
-#endif
-    BAT_LVL = KC_NO,
-    __BAT_LVL_NEXT = KC_MAC_SIRI + 1,
-#endif
-#ifdef KEYCOMBO_OS_TOGGLE_ENABLE
-    OS_TOGGL = __BAT_LVL_NEXT,
-    __OS_TOGGL_NEXT,
-#else
-    __OS_TOGGL_NEXT = __BAT_LVL_NEXT,
-#endif
-#ifdef KEYCOMBO_OS_SELECT_ENABLE
-    OS_WIN = __OS_TOGGL_NEXT,
+#        endif
+#        if defined(KEYCOMBO_CONN_SWITCH_ENABLE)
+    TP_USB,
+#        endif
+    BAT_LVL,
+#    endif
+#    ifdef KEYCOMBO_OS_TOGGLE_ENABLE
+    OS_TOGGL,
+#    endif
+#    ifdef KEYCOMBO_OS_SELECT_ENABLE
+    OS_WIN,
     OS_MAC,
-    __OS_MAC_NEXT,
-#else
-    __OS_MAC_NEXT = __BAT_LVL_NEXT,
-#endif
-#ifdef ANANLOG_MATRIX
-    PROF1 = __OS_MAC_NEXT,
+#    endif
+#    ifdef ANANLOG_MATRIX
+    PROF1,
     PROF2,
     PROF3,
-    __PROF3_NEXT,
-#else
-    __PROF3_NEXT = __OS_MAC_NEXT,
-#endif
-#ifdef LED_MATRIX_ENABLE
-    BL_SPI = __PROF3_NEXT,
+#    endif
+#    ifdef LED_MATRIX_ENABLE
+    BL_SPI,
     BL_SPD,
-    __BL_SPD_NEXT,
-#else
-    __BL_SPD_NEXT = __PROF3_NEXT,
-#endif
-    NEW_SAFE_RANGE = __BL_SPD_NEXT,
+#    endif
+#    if KEYCHRON_KEYCODE_VERSION >= 2
+    KC_MAC_LAUNCHER,
+    KC_WIN_LAUNCHER,
+#    endif
+    NEW_SAFE_RANGE,
 };
 
-#define KC_MCTRL KC_MAC_MISSION_CONTROL
-#define KC_LNPAD KC_MAC_LAUCHPAD
-#define KC_SIRI KC_MAC_SIRI
-#define KC_SNAP KC_MAC_SCREEN_SHOT
-#define KC_CTANA KC_WIN_CORTANA
-#define KC_WLCK KC_WIN_LOCK_SCREEN
-#define KC_MLCK KC_MAC_LOCK_SCREEN
-#define KC_TASK KC_WIN_TASK_VIEW
-#define KC_FILE KC_WIN_FILE_EXPLORER
+#    define KC_MCTRL KC_MAC_MISSION_CONTROL
+#    define KC_LNPAD KC_MAC_LAUCHPAD
+#    define KC_SIRI KC_MAC_SIRI
+#    define KC_SNAP KC_MAC_SCREEN_SHOT
+#    define KC_CTANA KC_WIN_CORTANA
+#    define KC_WLCK KC_WIN_LOCK_SCREEN
+#    define KC_MLCK KC_MAC_LOCK_SCREEN
+#    if KEYCHRON_KEYCODE_VERSION >= 2
+#        define KC_GLOBE KC_MAC_GLOBE
+#        define KC_FOCUS KC_MAC_FOCUS
+#        define KC_VOICE KC_VOICE_TYPING
+#        define MAC_LCHR KC_MAC_LAUNCHER
+#        define WIN_LCHR KC_WIN_LAUNCHER
+#    endif
 #else
 
-#include "keycodes_custom.h"
+#    include "keycodes_custom.h"
 #endif
 
-// clang-format on
+#define KC_TASK KC_WIN_TASK_VIEW
+#define KC_FILE KC_WIN_FILE_EXPLORER
+
+#if !defined(LK_WIRELESS_ENABLE) && !defined(KC_BLUETOOTH_ENABLE)
+#    define BT_HST1 KC_TRNS
+#    define BT_HST2 KC_TRNS
+#    define BT_HST3 KC_TRNS
+#    define P2P4G KC_TRNS
+#    define BAT_LVL KC_TRNS
+#endif
+
+#if defined(KEYCOMBO_CONN_SWITCH_ENABLE) && (!defined(LK_WIRELESS_ENABLE) && !defined(KC_BLUETOOTH_ENABLE))
+#    define TP_USB KC_TRNS
+#endif
+
 static_assert(NEW_SAFE_RANGE <= 0x7E1F /* QK_KB_31 */, "Keycode overflow");
 
 enum {
