@@ -40,6 +40,9 @@
 #        include "ckbt51.h"
 #    endif
 #endif
+#ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
+#    include "system_indicator.h"
+#endif
 
 #ifdef RAW_ENABLE
 extern void dfu_info_rx(uint8_t *data, uint8_t length);
@@ -187,9 +190,8 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
 #    ifdef USB_REPORT_INTERVAL_ENABLE
                               | MISC_REPORT_REATE
 #    endif
-                              | MISC_QUICK_START
-#    ifdef NKRO_ENABLE
-                              | MISC_NKRO
+#    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
+                              | MISC_SYSTEM_INDICATOR
 #    endif
                         ;
                     break;
@@ -223,10 +225,11 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
                     report_rate_hid_rx(data, length);
                 } break;
 #    endif
-                case NKRO_GET ... NKRO_SET:
-                    nkro_rx(data, length);
+#    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
+                case SYSTEM_INDICATOR_GET ... SYSTEM_INDICATOR_SET:
+                    system_indicator_rx(data, length);
                     break;
-
+#    endif
                 default:
                     data[0] = 0xFF;
                     data[1] = 0x00;

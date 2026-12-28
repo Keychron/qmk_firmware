@@ -41,6 +41,9 @@
 #ifdef ANANLOG_MATRIX
 #    include "analog_matrix.h"
 #endif
+#ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
+#    include "system_indicator.h"
+#endif
 #include "config.h"
 #include "version.h"
 #ifdef STATE_NOTIFY_ENABLE
@@ -204,6 +207,9 @@ void factory_reset(void) {
 #endif
 #ifdef STATE_NOTIFY_ENABLE
     factory_reset_nofity();
+#endif
+#if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
+    system_indicator_init();
 #endif
 #ifdef RGB_MATRIX_ENABLE
     RGB color = {.r = 255, .g = 0, .b = 0};

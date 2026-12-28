@@ -67,7 +67,6 @@ __attribute__((weak)) void bat_level_indicate(uint8_t percentage) {
     pin_t   bat_lvl_led_pin_list[] = INDICATOR_LED_PINS;
     uint8_t led_cnt                = sizeof(bat_lvl_led_pin_list) / sizeof(bat_lvl_led_pin_list[0]);
 
-    bat_level_stop();
     animation_state = BAT_LVL_ANI_BLINK_ON;
     cur_percentage  = 0;
     time_interval   = 3000;

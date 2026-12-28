@@ -54,8 +54,7 @@ enum {
     MISC_SNAP_CLICK          = 0x01U << 3,
     MISC_WIRELESS_LPM        = 0x01U << 4,
     MISC_REPORT_REATE        = 0x01U << 5,
-    MISC_QUICK_START         = 0x01U << 6,
-    MISC_NKRO                = 0x01U << 7,
+    MISC_SYSTEM_INDICATOR    = 0x01U << 6,
 };
 
 enum {
@@ -63,21 +62,19 @@ enum {
     DFU_INFO_GET,
     LANGUAGE_GET,
     LANGUAGE_SET,
-    DEBOUNCE_GET,           // 5
+    DEBOUNCE_GET,           // 0x05
     DEBOUNCE_SET,
     SNAP_CLICK_GET_INFO,
     SNAP_CLICK_GET,
     SNAP_CLICK_SET,
-    SNAP_CLICK_SAVE,        // A
+    SNAP_CLICK_SAVE,        // 0x0A
     WIRELESS_LPM_GET,
     WIRELESS_LPM_SET,
     REPORT_RATE_GET,
     REPORT_RATE_SET,
-    DIP_SWITCH_GET,
-    DIP_SWITCH_SET,         // 0x10
     FACTORY_RESET,
-    NKRO_GET,
-    NKRO_SET,
+    SYSTEM_INDICATOR_GET,   // 0x10
+    SYSTEM_INDICATOR_SET,
 };
 
 enum {

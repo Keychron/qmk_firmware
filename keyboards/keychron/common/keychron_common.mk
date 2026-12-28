@@ -10,7 +10,6 @@ SRC += \
     $(KEYCHRON_COMMON_DIR)/backlit_indicator.c \
     $(KEYCHRON_COMMON_DIR)/eeconfig_kb.c \
     $(KEYCHRON_COMMON_DIR)/dfu_info.c \
-    $(KEYCHRON_COMMON_DIR)/nkro.c \
 	$(KEYCHRON_COMMON_DIR)/state_notify.c
 
 VPATH += $(KEYCHRON_COMMON_DIR)
@@ -34,6 +33,10 @@ endif
 
 ifeq ($(strip $(LED_MATRIX_ENABLE)), yes)
 OPT_DEFS += -DLED_MATRIX_BRIGHTNESS_TURN_OFF_VAL=48
+endif
+
+ifeq ($(strip $(SYSTEM_INDICATOR_CONTROL_ENABLE)), yes)
+include $(KEYCHRON_COMMON_DIR)/system_indicator/system_indicator.mk
 endif
 
 ifeq ($(strip $(USB_REPORT_INTERVAL_ENABLE)), yes)

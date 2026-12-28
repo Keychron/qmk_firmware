@@ -30,6 +30,9 @@
 #ifdef LED_MATRIX_ENABLE
 #    include "led_matrix.h"
 #endif
+#ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
+#    include "system_indicator.h"
+#endif
 #include "config.h"
 #include "usb_descriptor.h"
 #include "raw_hid.h"
@@ -111,6 +114,9 @@ void keychron_common_init(void) {
 #endif
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
     wireless_common_init();
+#endif
+#if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
+    system_indicator_init();
 #endif
 }
 
