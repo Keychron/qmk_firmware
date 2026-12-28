@@ -36,6 +36,15 @@
 #        define WT_DRIVER SPID1
 #    endif
 #endif
+#ifndef LKBT51_SPI_SCK_PIN
+#    define LKBT51_SPI_SCK_PIN A5
+#endif
+#ifndef LKBT51_SPI_MISO_PIN
+#    define LKBT51_SPI_MISO_PIN A6
+#endif
+#ifndef LKBT51_SPI_MOSI_PIN
+#    define LKBT51_SPI_MOSI_PIN A7
+#endif
 
 #define PACKECT_HEADER_LEN 5
 #define BDA_LEN 6
@@ -101,6 +110,7 @@ typedef struct {
 } __attribute__((packed)) module_param_t;
 
 void lkbt51_init(bool wakeup_from_low_power_mode);
+void lkbt51_enter_low_power(void);
 void lkbt51_send_protocol_ver(uint16_t ver);
 
 void lkbt51_send_cmd(uint8_t* payload, uint8_t len, bool ack_enable, bool retry);

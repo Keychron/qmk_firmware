@@ -34,6 +34,9 @@
 #include "battery.h"
 #include "report_buffer.h"
 #include "keychron_common.h"
+#ifdef LK_WIRELESS_ENABLE
+#    include "lkbt51.h"
+#endif
 
 extern matrix_row_t matrix[MATRIX_ROWS];
 extern wt_func_t    wireless_transport;
@@ -167,13 +170,20 @@ __attribute__((weak)) void lpm_enter_low_power(void) {
 
 #if (HAL_USE_SPI == TRUE)
     spiStop(&SPI_DRIVER);
+#    ifdef SPI_SCK_PIN
     palSetLineMode(SPI_SCK_PIN, PAL_MODE_INPUT_PULLDOWN);
+#    endif
 #    ifdef SPI_MOSI_PIN
     palSetLineMode(SPI_MOSI_PIN, PAL_MODE_INPUT_PULLDOWN);
 #    endif
 #    ifdef SPI_MISO_PIN
-    palSetLineMode(SPI_MISO_PIN, PAL_MODE_INPUT_PULLDOWN);
+    if (SPI_MISO_PIN != NO_PIN) {
+        palSetLineMode(SPI_MISO_PIN, PAL_MODE_INPUT_PULLDOWN);
+    }
 #    endif
+#endif
+#ifdef LK_WIRELESS_ENABLE
+    lkbt51_enter_low_power();
 #endif
 
 #if defined(LK_WIRELESS_ENABLE)

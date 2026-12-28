@@ -29,16 +29,6 @@ extern void factory_test_send(bool usb, uint8_t* payload, uint8_t length);
 #    define RAW_EPSIZE 32
 #endif
 
-#ifndef SPI_SCK_PIN
-#    define SPI_SCK_PIN A5
-#endif
-#ifndef SPI_MISO_PIN
-#    define SPI_MISO_PIN A6
-#endif
-#ifndef SPI_MOSI_PIN
-#    define SPI_MOSI_PIN A7
-#endif
-
 #ifndef SPI_CLK_PAL_MODE
 #    define SPI_CLK_PAL_MODE 5
 #endif
@@ -227,9 +217,9 @@ void lkbt51_init(bool wakeup_from_low_power_mode) {
 #endif
 
 #if (HAL_USE_SPI == TRUE)
-    palSetLineMode(SPI_SCK_PIN, PAL_MODE_ALTERNATE(SPI_CLK_PAL_MODE));
-    palSetLineMode(SPI_MISO_PIN, PAL_MODE_ALTERNATE(SPI_MISO_PAL_MODE));
-    palSetLineMode(SPI_MOSI_PIN, PAL_MODE_ALTERNATE(SPI_MOSI_PAL_MODE));
+    palSetLineMode(LKBT51_SPI_SCK_PIN, PAL_MODE_ALTERNATE(SPI_CLK_PAL_MODE));
+    palSetLineMode(LKBT51_SPI_MISO_PIN, PAL_MODE_ALTERNATE(SPI_MISO_PAL_MODE));
+    palSetLineMode(LKBT51_SPI_MOSI_PIN, PAL_MODE_ALTERNATE(SPI_MOSI_PAL_MODE));
 
     if (WT_DRIVER.state == SPI_UNINIT) {
         if (wakeup_from_low_power_mode) {
@@ -245,6 +235,12 @@ void lkbt51_init(bool wakeup_from_low_power_mode) {
     gpio_write_pin_high(MCU_TO_WIRELESS_INT_PIN);
 
     gpio_set_pin_input_high(WIRELESS_TO_MCU_INT_PIN);
+}
+
+void lkbt51_enter_low_power(void) {
+    palSetLineMode(LKBT51_SPI_SCK_PIN, PAL_MODE_INPUT_PULLDOWN);
+    palSetLineMode(LKBT51_SPI_MISO_PIN, PAL_MODE_INPUT_PULLDOWN);
+    palSetLineMode(LKBT51_SPI_MOSI_PIN, PAL_MODE_INPUT_PULLDOWN);
 }
 
 static inline void lkbt51_wake(void) {
