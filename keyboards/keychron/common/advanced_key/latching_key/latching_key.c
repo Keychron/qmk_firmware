@@ -23,12 +23,11 @@
 #include "keycode.h"
 #include "keymap_common.h"
 #include "latching_key.h"
-#include "latching_macro.h"
 #include "latching_turbo.h"
 #include "keychron_raw_hid.h"
 #include "usb_descriptor.h"
-#ifdef DYNAMIC_KEYMAP_ENABLE
-#    include "dynamic_keymap.h"
+#ifdef VIA_ENABLE
+#    include "via.h"
 #endif
 
 /* Macros and EEPROM layout (sparse list) */
@@ -109,23 +108,7 @@ static void        latching_key_valid(void);
 /* Defined in quantum/action.c */
 extern void register_mouse(uint8_t mouse_keycode, bool pressed);
 
-#ifdef DYNAMIC_KEYMAP_ENABLE
-static bool find_macro_record(uint8_t layer, uint8_t row, uint8_t col, uint8_t *out_n) {
-    for (uint8_t i = 0; i < latching_hdr.count; i++) {
-        latching_key_record_t *r = &latching_records[i];
-        if (r->layer == layer && r->row == row && r->col == col && r->type == LATCH_ENTRY_MACRO) {
-            if (out_n) *out_n = r->n;
-            return true;
-        }
-    }
-    return false;
-}
-#endif
-
 void latching_key_task(void) {
-#ifdef DYNAMIC_KEYMAP_ENABLE
-    latching_macro_task();
-#endif
     latching_turbo_task();
 }
 
@@ -214,7 +197,7 @@ static bool latching_key_get(uint8_t offset, uint8_t count, uint8_t *data) {
         data[1]                  = r->row;
         data[2]                  = r->col;
         data[3]                  = r->type;
-        data[4]                  = r->n; // Macro repeat count (0 for KEY type).
+        data[4]                  = r->n;
         data += LATCH_CFG_RECORD_SIZE;
     }
 
@@ -223,32 +206,26 @@ static bool latching_key_get(uint8_t offset, uint8_t count, uint8_t *data) {
 
 // Configure a latching entry for a layer/row/col position.
 // n semantics by type:
-//   - LATCH_ENTRY_KEY:   ignored (pass 0)
-//   - LATCH_ENTRY_MACRO: repeat count (0 = infinite, >0 = N times)
+//   - LATCH_ENTRY_KEY: ignored (pass 0)
 //   - LATCH_ENTRY_TURBO: count per second (CPS, valid range: 1..100)
 bool latching_key_config_set(uint8_t layer, uint8_t row, uint8_t col, uint8_t type, uint8_t n) {
     if (layer >= LATCHING_KEY_MAX_LAYERS || row >= MATRIX_ROWS || col >= MATRIX_COLS) return false;
 
-    // Accept only enum values in range [LATCH_ENTRY_NONE .. LATCH_ENTRY_MACRO]
-    if (type > LATCH_ENTRY_MACRO) {
+    if (type > LATCH_ENTRY_TURBO) {
         return false;
     }
 
-    // Validate by type: KEY/TURBO require basic/modifier/mouse, MACRO requires macro keycode.
+    // Validate by type: KEY/TURBO require basic/modifier/mouse.
     if (type != LATCH_ENTRY_NONE) {
         keypos_t kp     = MAKE_KEYPOS(row, col);
         uint16_t pos_kc = keymap_key_to_keycode(layer, kp);
-        if (type == LATCH_ENTRY_KEY || type == LATCH_ENTRY_TURBO) {
-            if (!(IS_BASIC_KEYCODE(pos_kc) || IS_MODIFIER_KEYCODE(pos_kc) || IS_MOUSE_KEYCODE(pos_kc))) return false;
-            if (type == LATCH_ENTRY_TURBO) {
-                if (n < TURBO_CPS_MIN || n > TURBO_CPS_MAX) {
-                    return false;
-                }
-            } else {
-                n = 0;
+        if (!(IS_BASIC_KEYCODE(pos_kc) || IS_MODIFIER_KEYCODE(pos_kc) || IS_MOUSE_KEYCODE(pos_kc))) return false;
+        if (type == LATCH_ENTRY_TURBO) {
+            if (n < TURBO_CPS_MIN || n > TURBO_CPS_MAX) {
+                return false;
             }
-        } else if (type == LATCH_ENTRY_MACRO) {
-            if (!IS_MACRO_KEYCODE(pos_kc)) return false;
+        } else {
+            n = 0;
         }
     }
 
@@ -436,13 +413,6 @@ bool latching_key_process_record(uint16_t keycode, keyrecord_t *record) {
 
     bool result = true;
 
-    // Order: Macro (swallow), then Turbo (swallow), then KEY latch fallback.
-#ifdef DYNAMIC_KEYMAP_ENABLE
-    if (latching_key_process_record_macro(layer, row, col, keycode, record, &result, find_macro_record)) {
-        return result;
-    }
-#endif
-
     if (latching_key_process_record_turbo(layer, row, col, keycode, record, &result, find_turbo_record)) {
         return result;
     }
@@ -452,9 +422,6 @@ bool latching_key_process_record(uint16_t keycode, keyrecord_t *record) {
 
 void latching_key_clear_latches(void) {
     memset(latch_slots, 0, sizeof(latch_slots));
-#ifdef DYNAMIC_KEYMAP_ENABLE
-    latching_macro_stop();
-#endif
     // Clear turbo runtime state.
     latching_turbo_clear();
 }
@@ -465,9 +432,6 @@ void latching_key_release_latches(void) {
             latch_release(&latch_slots[i]);
         }
     }
-#ifdef DYNAMIC_KEYMAP_ENABLE
-    latching_macro_stop();
-#endif
     // Release active turbo keys.
     latching_turbo_clear();
 }
@@ -542,8 +506,6 @@ void latching_key_on_keymap_set(uint8_t layer, uint8_t row, uint8_t col, uint16_
             bool remove = false;
             if (r->type == LATCH_ENTRY_KEY || r->type == LATCH_ENTRY_TURBO) {
                 remove = !(IS_BASIC_KEYCODE(new_keycode) || IS_MODIFIER_KEYCODE(new_keycode) || IS_MOUSE_KEYCODE(new_keycode));
-            } else if (r->type == LATCH_ENTRY_MACRO) {
-                remove = !IS_MACRO_KEYCODE(new_keycode);
             } else {
                 // Unknown or disabled type in list: remove it.
                 remove = true;

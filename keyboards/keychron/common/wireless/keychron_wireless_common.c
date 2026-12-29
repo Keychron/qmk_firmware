@@ -29,8 +29,10 @@
 #elif defined(KC_BLUETOOTH_ENABLE)
 #    include "ckbt51.h"
 #endif
+#if defined(MACRO_REPEAT_ENABLE)
+#    include "macro_repeat.h"
+#endif
 #ifdef LATCHING_KEY_ENABLE
-#    include "latching_macro.h"
 #    include "latching_turbo.h"
 #endif
 #ifdef ANANLOG_MATRIX
@@ -365,11 +367,11 @@ bool dkr_rate_limited(uint32_t last_action_time) {
 }
 #endif
 
-#ifdef LATCHING_KEY_ENABLE
 /* Wireless links have a minimum interval between two reports carrying the same
  * keycode. Macro repeat emits a keycode per state-machine step, while turbo
  * emits a whole tap (press+release), so macro repeat uses half the interval. */
-bool latching_macro_rate_limited(uint32_t last_action_time) {
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+bool macro_repeat_rate_limited(uint32_t last_action_time) {
     if (get_transport() == TRANSPORT_BLUETOOTH) {
         return timer_elapsed32(last_action_time) < BLUETOOTH_MIN_TAP_INTERVAL_MS / 2;
     }
@@ -380,7 +382,9 @@ bool latching_macro_rate_limited(uint32_t last_action_time) {
 
     return false;
 }
+#endif
 
+#if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
 bool latching_turbo_rate_limited(uint32_t last_action_time) {
     if (get_transport() == TRANSPORT_BLUETOOTH) {
         return timer_elapsed32(last_action_time) < BLUETOOTH_MIN_TAP_INTERVAL_MS;

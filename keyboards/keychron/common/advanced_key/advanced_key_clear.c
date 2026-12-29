@@ -15,7 +15,12 @@
  */
 
 #include QMK_KEYBOARD_H
-#include "latching_key.h"
+#ifdef MACRO_REPEAT_ENABLE
+#    include "macro_repeat.h"
+#endif
+#ifdef LATCHING_KEY_ENABLE
+#    include "latching_key.h"
+#endif
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
 #    include "transport.h"
 #    include "wireless.h"
@@ -24,15 +29,31 @@
 void wireless_enter_disconnected_kb2(uint8_t host_idx, uint8_t reason) {
     (void)host_idx;
     (void)reason;
+#ifdef LATCHING_KEY_ENABLE
     latching_key_clear_latches();
+#endif
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    macro_repeat_stop();
+#endif
 }
 
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
 void wireless_enter_sleep_kb(void) {
+#ifdef LATCHING_KEY_ENABLE
     latching_key_clear_latches();
+#endif
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    macro_repeat_stop();
+#endif
 }
 
 void transport_changed_kb(transport_t new_transport) {
+    (void)new_transport;
+#ifdef LATCHING_KEY_ENABLE
     latching_key_clear_latches();
+#endif
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    macro_repeat_stop();
+#endif
 }
 #endif

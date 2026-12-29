@@ -16,54 +16,29 @@
 
 #include QMK_KEYBOARD_H
 
-#include "latching_macro.h"
+#include "eeconfig_kb.h"
+#include "eeconfig_macro_repeat.h"
+#include "eeprom.h"
+#include "keychron_raw_hid.h"
+#include "macro_repeat.h"
+#include "usb_descriptor.h"
 
 #ifdef DYNAMIC_KEYMAP_ENABLE
 #    include "dynamic_keymap.h"
 #    include "send_string/send_string.h"
 
+#    define MACRO_REPEAT_DISABLED 0x00
+#    define MACRO_REPEAT_INFINITE 0xFF
+
 #    ifndef DYNAMIC_KEYMAP_MACRO_DELAY
 #        define DYNAMIC_KEYMAP_MACRO_DELAY TAP_CODE_DELAY
 #    endif
 
-bool latching_key_process_record_macro(uint8_t layer, uint8_t row, uint8_t col, uint16_t keycode, keyrecord_t *record, bool *out_result, bool (*find_macro_record_cb)(uint8_t, uint8_t, uint8_t, uint8_t *)) {
-    if (!IS_MACRO_KEYCODE(keycode)) {
-        return false;
-    }
-
-    uint8_t n = 0;
-    if (!find_macro_record_cb(layer, row, col, &n)) {
-        *out_result = true;
-        return true;
-    }
-
-    *out_result = latching_macro_process_record(row, col, keycode, n, record->event.pressed);
-    return true;
-}
-
-__attribute__((weak)) bool latching_macro_rate_limited(uint32_t last_action_time) {
-    (void)last_action_time;
-    return false;
-}
-
-/* Runtime macro latch types */
-
-typedef enum {
-    MACRO_LATCH_REPEAT  = 1,
-    MACRO_LATCH_COUNT_N = 2,
-} macro_latch_type_t;
-
-/* Runtime state for one active macro latch */
 typedef struct __attribute__((packed)) {
-    uint8_t row : 3;
-    uint8_t col : 5;
-    uint8_t type : 3;
-    uint8_t macro_id : 5;
+    uint8_t macro_id;
     uint8_t remaining;
-    uint8_t n;
-} macro_latch_t;
+} macro_repeat_t;
 
-/* Macro player state machine */
 typedef enum {
     MACRO_PLAYER_IDLE = 0,
     MACRO_PLAYER_CHECK_VALID,
@@ -76,7 +51,6 @@ typedef enum {
     MACRO_PLAYER_ABORT,
 } macro_player_state_t;
 
-/* Runtime player context */
 typedef struct {
     macro_player_state_t state;
     bool                 active;
@@ -93,10 +67,15 @@ typedef struct {
     bool                 start_offset_valid;
 } macro_player_t;
 
-/* Single-instance runtime state */
-static macro_latch_t  macro_latch;
+static uint8_t      macro_repeat_counts[MACRO_REPEAT_COUNT];
+static macro_repeat_t  macro_latch;
 static macro_player_t macro_player;
 static uint32_t       macro_last_action_time;
+
+__attribute__((weak)) bool macro_repeat_rate_limited(uint32_t last_action_time) {
+    (void)last_action_time;
+    return false;
+}
 
 __attribute__((weak)) bool macro_lock_acquire(void) {
     return true;
@@ -104,7 +83,45 @@ __attribute__((weak)) bool macro_lock_acquire(void) {
 
 __attribute__((weak)) void macro_lock_release(void) {}
 
-static inline bool macro_latch_active(void) {
+static void macro_repeat_save(void) {
+    uint8_t *base = (uint8_t *)(EECONFIG_BASE_MACRO_REPEAT);
+
+    eeprom_update_block(macro_repeat_counts, base, sizeof(macro_repeat_counts));
+}
+
+static uint8_t macro_repeat_count_get(uint8_t macro_id) {
+    if (macro_id >= MACRO_REPEAT_COUNT) {
+        return MACRO_REPEAT_DISABLED;
+    }
+
+    return macro_repeat_counts[macro_id];
+}
+
+static bool macro_repeat_config_set(uint8_t macro_id, uint8_t repeat_count) {
+    if (macro_id >= MACRO_REPEAT_COUNT) {
+        return false;
+    }
+
+    macro_repeat_counts[macro_id] = repeat_count;
+    macro_repeat_save();
+    return true;
+}
+
+static bool macro_repeat_config_get(uint8_t offset, uint8_t count, uint8_t *data) {
+    uint16_t last = (uint16_t)offset + (uint16_t)count;
+
+    if (last > MACRO_REPEAT_COUNT) {
+        return false;
+    }
+
+    for (uint16_t macro_id = offset; macro_id < last; macro_id++) {
+        *data++ = macro_repeat_counts[macro_id];
+    }
+
+    return true;
+}
+
+static inline bool macro_repeat_active(void) {
     return macro_latch.remaining != 0;
 }
 
@@ -113,7 +130,6 @@ static inline bool macro_player_state_may_emit(void) {
 }
 
 static inline void macro_player_read_byte(uint16_t offset, uint8_t *out) {
-    // Underlying API clamps beyond end to 0.
     dynamic_keymap_macro_get_buffer(offset, 1, out);
 }
 
@@ -189,17 +205,77 @@ static inline void macro_player_note_action(void) {
     macro_last_action_time = timer_read32();
 }
 
-static void latching_macro_reset_runtime(void) {
+static void macro_repeat_reset_runtime(void) {
     macro_latch.remaining  = 0;
-    macro_latch.n          = 0;
     macro_last_action_time = 0;
     macro_player_cancel();
 }
 
-/*
- * Advance macro playback by one state-machine step.
- * This function is non-blocking and is called from the task loop.
- */
+void macro_repeat_config_reset(void) {
+    memset(macro_repeat_counts, 0, sizeof(macro_repeat_counts));
+    macro_repeat_save();
+}
+
+void macro_repeat_init(void) {
+    if (EECONFIG_SIZE_MACRO_REPEAT < sizeof(macro_repeat_counts)) {
+        return;
+    }
+
+    uint8_t *base = (uint8_t *)(EECONFIG_BASE_MACRO_REPEAT);
+    eeprom_read_block(macro_repeat_counts, base, sizeof(macro_repeat_counts));
+
+    macro_repeat_reset_runtime();
+}
+
+void macro_repeat_raw_hid_rx(uint8_t *data, uint8_t length) {
+    (void)length;
+
+    bool    success = true;
+    uint8_t cmd     = data[1];
+
+    switch (cmd) {
+        case MACRO_REPEAT_GET: {
+            uint8_t offset = data[2];
+            uint8_t count  = data[3];
+            if ((uint16_t)count + 5 > RAW_EPSIZE) {
+                success = false;
+            } else {
+                data[3] = offset;
+                data[4] = count;
+                success = macro_repeat_config_get(offset, count, &data[5]);
+            }
+        } break;
+
+        case MACRO_REPEAT_SET: {
+            uint8_t num_configs = data[2];
+            uint8_t offset      = 3;
+            uint8_t max_configs = (RAW_EPSIZE - offset) / 2;
+
+            if (num_configs > max_configs) {
+                success = false;
+            } else {
+                for (uint8_t i = 0; i < num_configs; i++) {
+                    uint8_t macro_id     = data[offset + 0];
+                    uint8_t repeat_count = data[offset + 1];
+
+                    if (!macro_repeat_config_set(macro_id, repeat_count)) {
+                        success = false;
+                        break;
+                    }
+
+                    offset += 2;
+                }
+            }
+        } break;
+
+        default:
+            data[0] = 0xFF;
+            break;
+    }
+
+    data[2] = success ? 0 : 1;
+}
+
 static void macro_player_step(void) {
     if (!macro_player.active) return;
 
@@ -210,7 +286,7 @@ static void macro_player_step(void) {
 
     /* Hold the state machine until the transport can accept another report.
      * Offset and timestamps are intentionally left untouched while limited. */
-    if (macro_player_state_may_emit() && latching_macro_rate_limited(macro_last_action_time)) {
+    if (macro_player_state_may_emit() && macro_repeat_rate_limited(macro_last_action_time)) {
         return;
     }
 
@@ -247,7 +323,7 @@ static void macro_player_step(void) {
             if (macro_player.seek_remaining == 0) {
                 macro_player.start_offset       = macro_player.offset;
                 macro_player.start_offset_valid = true;
-                macro_player.state = MACRO_PLAYER_PLAY;
+                macro_player.state              = MACRO_PLAYER_PLAY;
                 return;
             }
             macro_player_read_byte(macro_player.offset, &b);
@@ -404,38 +480,31 @@ static void macro_player_step(void) {
     }
 }
 
-void latching_macro_stop(void) {
-    latching_macro_reset_runtime();
+void macro_repeat_stop(void) {
+    macro_repeat_reset_runtime();
     macro_lock_release();
 }
 
-/* Start (or restart) macro latch playback for a key position. */
-static void latching_macro_start(uint8_t row, uint8_t col, uint8_t macro_id, uint8_t repeat_count) {
-    macro_latch.row       = row & 0x07;
-    macro_latch.col       = col & 0x1F;
-    macro_latch.type      = (repeat_count == 0) ? MACRO_LATCH_REPEAT : MACRO_LATCH_COUNT_N;
+static void macro_repeat_start(uint8_t macro_id, uint8_t repeat_count) {
     macro_latch.macro_id  = macro_id & 0x1F;
-    macro_latch.n         = repeat_count;
-    macro_latch.remaining = (repeat_count == 0) ? 0xFF : repeat_count;
+    macro_latch.remaining = repeat_count;
 
     macro_player_start(macro_latch.macro_id);
 }
 
-/*
- * Handle key events for macro-latch keys.
- * - Release events are swallowed.
- * - Pressing the same latch key again stops playback.
- * - Pressing a different latch key replaces current playback.
- */
-bool latching_macro_process_record(uint8_t row, uint8_t col, uint16_t keycode, uint8_t repeat_count, bool pressed) {
-    if (!pressed) {
-        return false;
+bool macro_repeat_process_record(uint16_t keycode, keyrecord_t *record) {
+    if (!IS_MACRO_KEYCODE(keycode)) {
+        return true;
     }
 
-    uint8_t macro_id = (uint8_t)(keycode - QK_MACRO_0);
+    uint8_t macro_id     = (uint8_t)(keycode - QK_MACRO_0);
+    uint8_t repeat_count = macro_repeat_count_get(macro_id);
 
-    if (macro_latch_active() && macro_latch.row == (row & 0x07) && macro_latch.col == (col & 0x1F)) {
-        latching_macro_stop();
+    if (repeat_count == MACRO_REPEAT_DISABLED) {
+        return true;
+    }
+
+    if (!record->event.pressed) {
         return false;
     }
 
@@ -443,17 +512,14 @@ bool latching_macro_process_record(uint8_t row, uint8_t col, uint16_t keycode, u
         return false;
     }
 
-    latching_macro_reset_runtime();
-    latching_macro_start(row, col, macro_id, repeat_count);
+    macro_repeat_reset_runtime();
+    macro_repeat_start(macro_id, repeat_count);
+
     return false;
 }
 
-/*
- * Periodic task for macro latch runtime.
- * Replays indefinitely or decrements remaining count for count-N mode.
- */
-void latching_macro_task(void) {
-    if (!macro_latch_active()) {
+void macro_repeat_task(void) {
+    if (!macro_repeat_active()) {
         return;
     }
 
@@ -462,12 +528,12 @@ void latching_macro_task(void) {
     if (macro_player.finished) {
         macro_player.finished = false;
 
-        if (macro_latch.type == MACRO_LATCH_COUNT_N) {
+        if (macro_latch.remaining != MACRO_REPEAT_INFINITE) {
             if (macro_latch.remaining > 0) macro_latch.remaining--;
         }
 
-        if (!macro_latch_active()) {
-            latching_macro_stop();
+        if (!macro_repeat_active()) {
+            macro_repeat_stop();
         } else {
             macro_player_start(macro_latch.macro_id);
         }

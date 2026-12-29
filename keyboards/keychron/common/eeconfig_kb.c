@@ -36,8 +36,12 @@ void eeconfig_init_kb_datablock(void) {
     extern void report_rate_reset(void);
     report_rate_reset();
 #endif
-#ifdef LATCHING_KEY_ENABLE
+#if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
     extern void latching_key_config_reset(void);
     latching_key_config_reset();
+#endif
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    extern void macro_repeat_config_reset(void);
+    macro_repeat_config_reset();
 #endif
 }

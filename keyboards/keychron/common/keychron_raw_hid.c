@@ -43,6 +43,9 @@
 #ifdef LATCHING_KEY_ENABLE
 #    include "latching_key.h"
 #endif
+#ifdef MACRO_REPEAT_ENABLE
+#    include "macro_repeat.h"
+#endif
 #ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
 #    include "system_indicator.h"
 #endif
@@ -132,8 +135,11 @@ void get_support_feature(uint8_t *data) {
 #    if defined(BOOTLOADER_TRIGGER_ENABLE)
                         | FEATURE_BOOTLOADER_TRIGGER
 #    endif
-#    if defined(LATCHING_KEY_ENABLE)
+#    if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
                         | FEATURE_LATCHING_KEY
+#    endif
+#    if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+                        | FEATURE_MACRO_REPEAT
 #    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                         | FEATURE_SYSTEM_INDICATOR
@@ -301,12 +307,16 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
                     bootloader_confirm_rx(data, length);
                     return true;
 #    endif
-#    if defined(LATCHING_KEY_ENABLE)
+#    if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
                 case LATCH_CFG_GET_COUNT ... LATCH_CFG_SET:
                     latching_key_raw_hid_rx(data, length);
                     break;
 #    endif
-
+#    if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+                case MACRO_REPEAT_GET ... MACRO_REPEAT_SET:
+                    macro_repeat_raw_hid_rx(data, length);
+                    break;
+#    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                 case SYSTEM_INDICATOR_GET ... SYSTEM_INDICATOR_SET:
                     system_indicator_rx(data, length);

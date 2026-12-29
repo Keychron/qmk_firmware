@@ -16,12 +16,14 @@
 
 #pragma once
 
-#include <stdbool.h>
-#include <stdint.h>
-#include "action.h"
+#ifdef DYNAMIC_KEYMAP_MACRO_COUNT
+#    define MACRO_REPEAT_COUNT DYNAMIC_KEYMAP_MACRO_COUNT
+#else
+#    define MACRO_REPEAT_COUNT 16
+#endif
 
-void latching_macro_task(void);
-void latching_macro_stop(void);
-bool latching_macro_rate_limited(uint32_t last_action_time);
-bool latching_macro_process_record(uint8_t row, uint8_t col, uint16_t keycode, uint8_t repeat_count, bool pressed);
-bool latching_key_process_record_macro(uint8_t layer, uint8_t row, uint8_t col, uint16_t keycode, keyrecord_t *record, bool *out_result, bool (*find_macro_record_cb)(uint8_t, uint8_t, uint8_t, uint8_t *));
+#if defined(DYNAMIC_KEYMAP_MACRO_COUNT) && (MACRO_REPEAT_COUNT != DYNAMIC_KEYMAP_MACRO_COUNT)
+#    error "MACRO_REPEAT_COUNT must match DYNAMIC_KEYMAP_MACRO_COUNT"
+#endif
+
+#define EECONFIG_SIZE_MACRO_REPEAT (MACRO_REPEAT_COUNT)

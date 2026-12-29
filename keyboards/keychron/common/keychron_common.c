@@ -30,6 +30,9 @@
 #ifdef LED_MATRIX_ENABLE
 #    include "led_matrix.h"
 #endif
+#ifdef MACRO_REPEAT_ENABLE
+#    include "macro_repeat.h"
+#endif
 #ifdef SYSTEM_INDICATOR_CONTROL_ENABLE
 #    include "system_indicator.h"
 #endif
@@ -114,8 +117,11 @@ void keychron_common_init(void) {
     extern void eeconfig_init_custom_rgb(void);
     eeconfig_init_custom_rgb();
 #endif
-#ifdef LATCHING_KEY_ENABLE
+#if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
     latching_key_init();
+#endif
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    macro_repeat_init();
 #endif
 #if defined(ENCODER_ENABLE) && (PAL_USE_CALLBACKS == TRUE)
     encoder_cb_init();

@@ -31,6 +31,9 @@
 #ifdef LATCHING_KEY_ENABLE
 #    include "latching_key.h"
 #endif
+#ifdef MACRO_REPEAT_ENABLE
+#    include "macro_repeat.h"
+#endif
 #if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
 #    include "report_buffer.h"
 #    include "transport.h"
@@ -42,7 +45,10 @@ __attribute__((weak)) bool process_record_keychron_kb(uint16_t keycode, keyrecor
 }
 
 bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
-#ifdef LATCHING_KEY_ENABLE
+#if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    if (!macro_repeat_process_record(keycode, record)) return false;
+#endif
+#if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
     // Must run before VIA so press events aren't swallowed by process_record_via().
     if (!latching_key_process_record(keycode, record)) return false;
 #endif
@@ -145,13 +151,23 @@ void keychron_task(void) {
     retail_demo_task();
 #endif
 
-#ifdef LATCHING_KEY_ENABLE
+#if defined(LATCHING_KEY_ENABLE) || (defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE))
 #    if defined(LK_WIRELESS_ENABLE) || defined(KC_BLUETOOTH_ENABLE)
     if (get_transport() == TRANSPORT_USB || ((get_transport() & TRANSPORT_WIRELESS) && wireless_get_state() == WT_CONNECTED && report_buffer_is_empty())) {
+#        if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+        macro_repeat_task();
+#        endif
+#        ifdef LATCHING_KEY_ENABLE
         latching_key_task();
+#        endif
     }
 #    else
+#        if defined(MACRO_REPEAT_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+    macro_repeat_task();
+#        endif
+#        ifdef LATCHING_KEY_ENABLE
     latching_key_task();
+#        endif
 #    endif
 #endif
 

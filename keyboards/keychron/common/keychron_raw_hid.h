@@ -98,6 +98,7 @@ enum {
     FEATURE_IDX_PERFORMANCE_MODE        = 17,
     FEATURE_IDX_LATCHING_KEY            = 18,
     FEATURE_IDX_SYSTEM_INDICATOR        = 19,
+    FEATURE_IDX_MACRO_REPEAT            = 20,
     FEATURE_IDX_MAX,
 };
 
@@ -122,6 +123,7 @@ enum {
     FEATURE_PERFORMANCE_MODE        = _BITMASK(FEATURE_IDX_PERFORMANCE_MODE),
     FEATURE_LATCHING_KEY            = _BITMASK(FEATURE_IDX_LATCHING_KEY),
     FEATURE_SYSTEM_INDICATOR        = _BITMASK(FEATURE_IDX_SYSTEM_INDICATOR),
+    FEATURE_MACRO_REPEAT            = _BITMASK(FEATURE_IDX_MACRO_REPEAT),
 };
 
 enum {
@@ -151,6 +153,8 @@ enum {
     LATCH_CFG_SET,                // 0x18
     SYSTEM_INDICATOR_GET,         // 0x19
     SYSTEM_INDICATOR_SET,         // 0x1A
+    MACRO_REPEAT_GET,             // 0x1B
+    MACRO_REPEAT_SET,             // 0x1C
 };
 
 void kc_raw_hid_send(uint8_t src, uint8_t *data, uint8_t len);
