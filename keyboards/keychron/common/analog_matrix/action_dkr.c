@@ -271,9 +271,17 @@ void dkr_task(void) {
                 state->freq &= ~DKR_FIRST_TAP;
                 state->last_time = timer_read32();
             }
-        } else if (first_tap || (state->freq && timer_elapsed32(state->last_time) > 1000 / state->freq - DKR_TAP_DELAY)) {
+        } else if (first_tap) {
             if (dkr_tap(state->keycode)) {
                 state->last_time = timer_read32();
+                dkr_rr_start_idx = (i + 1) % dkr_key_list_count;
+            }
+        } else if (state->freq && timer_elapsed32(state->last_time) > 1000 / state->freq - DKR_TAP_DELAY) {
+            if (dkr_tap(state->keycode)) {
+                // Advance by the period so that latency does not accumulate, but never burst
+                uint32_t interval = 1000 / state->freq;
+                state->last_time += interval;
+                if (timer_elapsed32(state->last_time) >= interval) state->last_time = timer_read32();
                 dkr_rr_start_idx = (i + 1) % dkr_key_list_count;
             }
         }
