@@ -20,7 +20,7 @@
 #include "game_controller_common.h"
 #include "profile.h"
 #include "action_socd.h"
-#include "action_dkr.h"
+#include "action_repeat.h"
 #include "eeconfig.h"
 #include "eeprom.h"
 #include "nvm_eeprom_eeconfig_internal.h"
@@ -96,6 +96,7 @@ enum {
     ADV_MODE_GAME_CONTROLLER,
     ADV_MODE_TOGGLE,
     ADV_MODE_DKR,
+    ADV_MODE_TURBO,
 };
 
 extern uint8_t  profile_gobal_mode[PROFILE_COUNT];
@@ -278,13 +279,20 @@ bool profile_set_adv_mode(uint8_t *data) {
             p_key_cfg->adv_mode_data = 0;
             break;
 
-        case ADV_MODE_DKR:
-            /* DKR frequency is specified by the index */
-            if (dkr_list_is_full() || !dkr_freq_is_valid(index)) return false;
+#ifdef ANALOG_REPEAT_ENABLE
+#    ifdef DKR_ENABLE
+        case ADV_MODE_DKR: // fall through
+#    endif
+#    ifdef TURBO_ENABLE
+        case ADV_MODE_TURBO:
+#    endif
+            /* Repeat frequency is specified by the index */
+            if (repeat_list_is_full() || !repeat_freq_is_valid(index)) return false;
 
-            p_key_cfg->adv_mode = AKM_DKR;
-            p_key_cfg->dkr_freq = index;
+            p_key_cfg->adv_mode = (mode == ADV_MODE_TURBO) ? AKM_TURBO : AKM_DKR;
+            p_key_cfg->freq     = index;
             break;
+#endif
 
         default:
             return false;

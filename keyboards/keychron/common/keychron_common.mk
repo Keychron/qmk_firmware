@@ -28,7 +28,6 @@ endif
 
 include $(KEYCHRON_COMMON_DIR)/language/language.mk
 include $(KEYCHRON_COMMON_DIR)/snap_click/snap_click.mk
-include $(KEYCHRON_COMMON_DIR)/latching_key/latching_key.mk
 include $(KEYCHRON_COMMON_DIR)/advanced_key/advanced_key.mk
 
 ifeq ($(strip $(RGB_MATRIX_ENABLE)), yes)

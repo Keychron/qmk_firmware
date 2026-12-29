@@ -64,6 +64,14 @@ void latching_turbo_lock_release(void) {
     repeat_lock_release_owner(REPEAT_LOCK_OWNER_TURBO);
 }
 
+bool turbo_lock_acquire(void) {
+    return repeat_lock_acquire_owner(REPEAT_LOCK_OWNER_TURBO);
+}
+
+void turbo_lock_release(void) {
+    repeat_lock_release_owner(REPEAT_LOCK_OWNER_TURBO);
+}
+
 bool dkr_lock_acquire(void) {
     return repeat_lock_acquire_owner(REPEAT_LOCK_OWNER_DKR);
 }

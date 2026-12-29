@@ -44,7 +44,7 @@ void latching_key_task(void);
 bool latching_key_process_record(uint16_t keycode, keyrecord_t *record);
 
 // Configure an entry (stored in EEPROM).
-// type: LATCH_ENTRY_NONE/KEY/TURBO
+// type: LATCH_ENTRY_NONE/KEY/TURBO (TURBO requires LATCHING_TURBO_ENABLE)
 // n: KEY ignored; TURBO count per second (CPS, valid 1..100)
 bool latching_key_config_set(uint8_t layer, uint8_t row, uint8_t col, uint8_t type, uint8_t n);
 

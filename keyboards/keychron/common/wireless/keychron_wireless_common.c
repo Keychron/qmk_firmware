@@ -36,7 +36,7 @@
 #    include "latching_turbo.h"
 #endif
 #ifdef ANANLOG_MATRIX
-#    include "action_dkr.h"
+#    include "action_repeat.h"
 #endif
 
 bool firstDisconnect = true;
@@ -349,12 +349,12 @@ void notify_usb_device_state_change_kb(enum usb_device_state usb_device_state) {
     notify_usb_device_state_change_user(usb_device_state);
 }
 #endif
-#ifdef ANANLOG_MATRIX
-uint8_t dkr_max_freq(void) {
+#ifdef ANALOG_REPEAT_ENABLE
+uint8_t repeat_max_freq(void) {
     return get_transport() == TRANSPORT_BLUETOOTH ? 50 : DKR_MAX_FREQ;
 }
 
-bool dkr_rate_limited(uint32_t last_action_time) {
+bool repeat_rate_limited(uint32_t last_action_time) {
     if (get_transport() == TRANSPORT_BLUETOOTH) {
         return timer_elapsed32(last_action_time) < BLUETOOTH_MIN_TAP_INTERVAL_MS;
     }
@@ -384,7 +384,7 @@ bool macro_repeat_rate_limited(uint32_t last_action_time) {
 }
 #endif
 
-#if defined(LATCHING_KEY_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
+#if defined(LATCHING_TURBO_ENABLE) && defined(DYNAMIC_KEYMAP_ENABLE)
 bool latching_turbo_rate_limited(uint32_t last_action_time) {
     if (get_transport() == TRANSPORT_BLUETOOTH) {
         return timer_elapsed32(last_action_time) < BLUETOOTH_MIN_TAP_INTERVAL_MS;

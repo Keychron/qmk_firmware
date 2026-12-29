@@ -23,16 +23,20 @@
 #define DKR_MIN_FREQ 5
 #define DKR_MAX_FREQ 100
 
-uint8_t dkr_max_freq(void);
-bool dkr_rate_limited(uint32_t last_action_time);
+uint8_t repeat_max_freq(void);
+bool repeat_rate_limited(uint32_t last_action_time);
+void repeat_key_init(analog_key_t *key);
+void repeat_key_remove(analog_key_t *key);
+void repeat_clear(void);
+bool repeat_list_is_full(void);
+bool repeat_freq_is_valid(uint8_t freq);
+bool repeat_get_key_state(analog_key_t *key);
+void repeat_task(void);
+
+bool dkr_action(analog_key_t *key);
 bool dkr_lock_acquire(void);
 void dkr_lock_release(void);
 
-void dkr_key_init(analog_key_t *key);
-void dkr_key_remove(analog_key_t *key);
-void dkr_clear(void);
-bool dkr_list_is_full(void);
-bool dkr_freq_is_valid(uint8_t freq);
-bool dkr_action(analog_key_t *key);
-bool dkr_get_key_state(analog_key_t *key);
-void dkr_task(void);
+bool turbo_action(analog_key_t *key);
+bool turbo_lock_acquire(void);
+void turbo_lock_release(void);

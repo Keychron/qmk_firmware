@@ -56,6 +56,12 @@ typedef char STATIC_ASSERT_MATRIX_COLS_TOO_LARGE[(MATRIX_COLS <= (sizeof(matrix_
 
 #define LATCHING_KEY_MAX_LAYERS MAX_LAYER
 
+#ifdef LATCHING_TURBO_ENABLE
+#    define LATCH_ENTRY_LAST LATCH_ENTRY_TURBO
+#else
+#    define LATCH_ENTRY_LAST LATCH_ENTRY_KEY
+#endif
+
 /* Types */
 typedef struct __attribute__((packed)) {
     uint32_t magic;
@@ -109,7 +115,9 @@ static void        latching_key_valid(void);
 extern void register_mouse(uint8_t mouse_keycode, bool pressed);
 
 void latching_key_task(void) {
+#ifdef LATCHING_TURBO_ENABLE
     latching_turbo_task();
+#endif
 }
 
 /* EEPROM helpers */
@@ -156,7 +164,14 @@ void latching_key_init(void) {
             latching_key_record_t *r = &latching_records[i];
             // Only LATCH_ENTRY_KEY contributes to the toggle bitmap.
             if (r->type != LATCH_ENTRY_KEY || r->layer >= LATCHING_KEY_MAX_LAYERS || r->row >= MATRIX_ROWS || r->col >= MATRIX_COLS) {
+#ifdef LATCHING_TURBO_ENABLE
                 i++;
+#else
+                // Drop turbo records left in EEPROM by older firmware
+                latching_records[i] = latching_records[latching_hdr.count - 1];
+                latching_hdr.count--;
+                changed = true;
+#endif
                 continue;
             }
 
@@ -179,8 +194,10 @@ void latching_key_init(void) {
         }
     }
 
+#ifdef LATCHING_TURBO_ENABLE
     // Initialize turbo runtime state.
     latching_turbo_init();
+#endif
 }
 
 static bool is_toggle_enabled(uint8_t layer, uint8_t row, uint8_t col) {
@@ -211,7 +228,7 @@ static bool latching_key_get(uint8_t offset, uint8_t count, uint8_t *data) {
 bool latching_key_config_set(uint8_t layer, uint8_t row, uint8_t col, uint8_t type, uint8_t n) {
     if (layer >= LATCHING_KEY_MAX_LAYERS || row >= MATRIX_ROWS || col >= MATRIX_COLS) return false;
 
-    if (type > LATCH_ENTRY_TURBO) {
+    if (type > LATCH_ENTRY_LAST) {
         return false;
     }
 
@@ -337,6 +354,7 @@ static bool should_block_event(uint16_t keycode, keyrecord_t *record) {
     return true;
 }
 
+#ifdef LATCHING_TURBO_ENABLE
 /* Turbo helpers */
 static bool find_turbo_record(uint8_t layer, uint8_t row, uint8_t col, uint16_t *out_period_ms) {
     for (uint8_t i = 0; i < latching_hdr.count; i++) {
@@ -351,6 +369,7 @@ static bool find_turbo_record(uint8_t layer, uint8_t row, uint8_t col, uint16_t 
     }
     return false;
 }
+#endif
 
 static bool latching_key_process_record_key(uint8_t layer, uint8_t row, uint8_t col, uint16_t keycode, keyrecord_t *record) {
     if (!(IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode) || IS_MOUSE_KEYCODE(keycode))) return true;
@@ -411,19 +430,23 @@ bool latching_key_process_record(uint16_t keycode, keyrecord_t *record) {
     layer = layer_switch_get_layer(record->event.key);
 #endif
 
+#ifdef LATCHING_TURBO_ENABLE
     bool result = true;
 
     if (latching_key_process_record_turbo(layer, row, col, keycode, record, &result, find_turbo_record)) {
         return result;
     }
+#endif
 
     return latching_key_process_record_key(layer, row, col, keycode, record);
 }
 
 void latching_key_clear_latches(void) {
     memset(latch_slots, 0, sizeof(latch_slots));
+#ifdef LATCHING_TURBO_ENABLE
     // Clear turbo runtime state.
     latching_turbo_clear();
+#endif
 }
 
 void latching_key_release_latches(void) {
@@ -432,8 +455,10 @@ void latching_key_release_latches(void) {
             latch_release(&latch_slots[i]);
         }
     }
+#ifdef LATCHING_TURBO_ENABLE
     // Release active turbo keys.
     latching_turbo_clear();
+#endif
 }
 
 void latching_key_raw_hid_rx(uint8_t *data, uint8_t length) {

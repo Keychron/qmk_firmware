@@ -47,7 +47,9 @@ extern matrix_row_t raw_matrix[MATRIX_ROWS];
 extern matrix_row_t matrix[MATRIX_ROWS];
 extern matrix_row_t game_controller_matrix[MATRIX_ROWS];
 extern matrix_row_t okmc_matrix[MATRIX_ROWS];
-extern matrix_row_t dkr_matrix[MATRIX_ROWS];
+#ifdef ANALOG_REPEAT_ENABLE
+extern matrix_row_t repeat_matrix[MATRIX_ROWS];
+#endif
 matrix_row_t        analog_raw_matrix[MATRIX_ROWS];
 matrix_row_t        changed_matrix[MATRIX_ROWS];
 
@@ -338,7 +340,11 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
 #endif
 
     for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
-        virtual_matrix[row] |= (game_controller_matrix[row] | okmc_matrix[row] | dkr_matrix[row]);
+        virtual_matrix[row] |= (game_controller_matrix[row] | okmc_matrix[row]
+#ifdef ANALOG_REPEAT_ENABLE
+                                | repeat_matrix[row]
+#endif
+        );
     }
 
     bool changed = memcmp(raw_matrix, last_raw_matrix, sizeof(last_raw_matrix)) != 0;
@@ -349,7 +355,7 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
     return matrix_changed | changed;
 }
 
-// DKR keys only show up in virtual_matrix, never in matrix
+// Repeat keys only show up in virtual_matrix, never in matrix
 bool usb_suspend_wakeup_condition_kb(void) {
     matrix_power_up();
     matrix_scan();

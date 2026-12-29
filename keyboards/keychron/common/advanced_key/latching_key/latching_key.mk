@@ -1,9 +1,13 @@
 
 ADVANCED_LATCHING_KEY_DIR = $(TOP_DIR)/keyboards/keychron/common/advanced_key/latching_key
 
-SRC += \
-    $(ADVANCED_LATCHING_KEY_DIR)/latching_key.c \
-    $(ADVANCED_LATCHING_KEY_DIR)/latching_turbo.c
+SRC += $(ADVANCED_LATCHING_KEY_DIR)/latching_key.c
+
+LATCHING_TURBO_ENABLE ?= yes
+ifeq ($(strip $(LATCHING_TURBO_ENABLE)), yes)
+SRC += $(ADVANCED_LATCHING_KEY_DIR)/latching_turbo.c
+OPT_DEFS += -DLATCHING_TURBO_ENABLE
+endif
 
 VPATH += $(ADVANCED_LATCHING_KEY_DIR)
 
