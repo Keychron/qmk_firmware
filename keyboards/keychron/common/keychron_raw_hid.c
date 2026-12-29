@@ -269,6 +269,11 @@ bool kc_raw_hid_rx(uint8_t src, uint8_t *data, uint8_t length) {
                     report_rate_hid_rx(data, length);
                 } break;
 #    endif
+#    if defined(NKRO_ENABLE)
+                case NKRO_GET ... NKRO_SET:
+                    nkro_rx(data, length);
+                    break;
+#    endif
 #    if defined(SYSTEM_INDICATOR_CONTROL_ENABLE) && defined(SYSTEM_INDICATOR_AVAILABLE)
                 case SYSTEM_INDICATOR_GET ... SYSTEM_INDICATOR_SET:
                     system_indicator_rx(data, length);

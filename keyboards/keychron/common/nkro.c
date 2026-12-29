@@ -1,4 +1,4 @@
-/* Copyright 2024 @ Keychron (https://www.keychron.com)
+/* Copyright 2026 @ Keychron (https://www.keychron.com)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,6 +18,14 @@
 #include "quantum.h"
 #include "keychron_raw_hid.h"
 
+#if defined(NKRO_ENABLE)
+
+enum {
+    NKRO_STATUS_SUPPORTED_MASK = 1u << 0,
+    NKRO_STATUS_ADAPTIVE_MASK  = 1u << 1,
+    NKRO_STATUS_ENABLED_MASK   = 1u << 2,
+};
+
 void nkro_rx(uint8_t *data, uint8_t length) {
     if (data[0] != KC_MISC_CMD_GROUP) return;
 
@@ -25,27 +33,26 @@ void nkro_rx(uint8_t *data, uint8_t length) {
     switch (cmd) {
         case NKRO_GET:
             data[2] = KC_SUCCESS;
-            data[3] = ((keymap_config.nkro ? 0x01 : 0x00) << 0)
-#if defined(NKRO_ENABLE) && !defined(ADAPTIVE_NKRO_ENABLE)
-                      | (0x01 << 1)
-#endif
-#ifdef ADAPTIVE_NKRO_ENABLE
-                      | (0x01 << 2)
-#endif
-                      ;
+            data[3] = NKRO_STATUS_SUPPORTED_MASK
+#    ifdef ADAPTIVE_NKRO_ENABLE
+                      | NKRO_STATUS_ADAPTIVE_MASK
+#    else
+                      | (keymap_config.nkro ? NKRO_STATUS_ENABLED_MASK : 0x00)
+#    endif
+                ;
             break;
 
         case NKRO_SET:
             if (data[2] > 1) {
                 data[2] = KC_FAIL;
             } else {
-#if defined(NKRO_ENABLE) && !defined(ADAPTIVE_NKRO_ENABLE)
+#    if defined(ADAPTIVE_NKRO_ENABLE)
+                data[2] = KC_FAIL;
+#    else
                 keymap_config.nkro = data[2];
                 eeconfig_update_keymap(keymap_config.raw);
                 data[2] = KC_SUCCESS;
-#else
-                data[2] = KC_FAIL;
-#endif
+#    endif
             }
             break;
 
@@ -54,3 +61,4 @@ void nkro_rx(uint8_t *data, uint8_t length) {
             break;
     }
 }
+#endif

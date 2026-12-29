@@ -10,7 +10,8 @@ SRC += \
     $(KEYCHRON_COMMON_DIR)/backlit_indicator.c \
     $(KEYCHRON_COMMON_DIR)/eeconfig_kb.c \
     $(KEYCHRON_COMMON_DIR)/dfu_info.c \
-	$(KEYCHRON_COMMON_DIR)/state_notify.c
+    $(KEYCHRON_COMMON_DIR)/nkro.c \
+    $(KEYCHRON_COMMON_DIR)/state_notify.c
 
 VPATH += $(KEYCHRON_COMMON_DIR)
 
