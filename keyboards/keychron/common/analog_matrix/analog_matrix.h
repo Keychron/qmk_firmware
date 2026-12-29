@@ -128,4 +128,5 @@ void         analog_matrix_rx(uint8_t *data, uint8_t length);
 void         analog_matrix_task(void);
 void         analog_matrix_indicator(void);
 void         analog_matrix_clear(void);
+void         analog_matrix_release_key(uint8_t row, uint8_t col);
 void         analog_matrix_clear_advance_keys(void);

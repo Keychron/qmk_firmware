@@ -20,6 +20,14 @@
 #include <stdbool.h>
 #include "analog_matrix_type.h"
 
+#define DKR_MIN_FREQ 5
+#define DKR_MAX_FREQ 100
+
+uint8_t dkr_max_freq(void);
+bool dkr_rate_limited(uint32_t last_action_time);
+bool dkr_lock_acquire(void);
+void dkr_lock_release(void);
+
 void dkr_key_init(analog_key_t *key);
 void dkr_key_remove(analog_key_t *key);
 void dkr_clear(void);

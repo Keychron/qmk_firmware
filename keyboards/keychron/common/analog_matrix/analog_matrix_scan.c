@@ -349,6 +349,19 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
     return matrix_changed | changed;
 }
 
+// DKR keys only show up in virtual_matrix, never in matrix
+bool usb_suspend_wakeup_condition_kb(void) {
+    matrix_power_up();
+    matrix_scan();
+    matrix_power_down();
+
+    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+        if (virtual_matrix[row]) return true;
+    }
+
+    return false;
+}
+
 void matrix_enter_low_power(void) {
     adcStop(&ADCD1);
 

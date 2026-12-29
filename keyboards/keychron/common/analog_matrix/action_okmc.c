@@ -217,6 +217,15 @@ bool okmc_action(analog_key_t *key) {
     return changed;
 }
 
+void okmc_release_key(analog_key_t *key) {
+    // Releasing an idle key could drop the same keycode held by another key
+    if (key->state == OKMC_RELEASED) return;
+
+    release_okmc_keys(&profile_get_current()->okmc[key->okmc_idx]);
+    okmc_matrix[key->r] &= ~(0x01 << key->c);
+    key->state = OKMC_RELEASED;
+}
+
 void okmc_clear(void) {
    memset(okmc_matrix, 0, sizeof(okmc_matrix));
 }

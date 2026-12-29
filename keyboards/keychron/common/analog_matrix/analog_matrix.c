@@ -115,6 +115,7 @@ extern matrix_row_t       virtual_matrix[MATRIX_ROWS];
 
 extern bool regular_trigger_action(analog_key_t *key);
 extern bool okmc_action(analog_key_t *key);
+extern void okmc_release_key(analog_key_t *key);
 extern bool rapid_trigger_action(analog_key_t *key);
 extern bool toggle_action(analog_key_t *key);
 extern bool xinput_update(analog_key_t *key);
@@ -563,7 +564,6 @@ void auto_caliration_check(uint8_t row, uint8_t col, uint16_t value) {
                     }
 
                     update_default_travel();
-                    update_travel_configs();
                     update_scale_factors();
                 }
             }
@@ -680,6 +680,26 @@ void analog_matrix_init(void) {
         matrix_scan();
 }
 
+static bool gamepad_action(analog_key_t *key) {
+    bool ret = false;
+
+#if defined(XINPUT_ENABLE)
+#    if defined(JOYSTICK_ENABLE)
+    if (game_controller_xinput_enabled())
+#    endif
+        ret = xinput_update(key);
+
+#    if defined(JOYSTICK_ENABLE)
+    else
+#    endif
+#endif
+#ifdef JOYSTICK_ENABLE
+        ret = joystick_update(key);
+#endif
+
+    return ret;
+}
+
 bool update_raw_value(uint8_t row, uint8_t col, uint16_t value) {
     if (value < VALID_ANALOG_RAW_VALUE_MIN || value > VALID_ANALOG_RAW_VALUE_MAX) return false;
 
@@ -712,19 +732,7 @@ bool update_raw_value(uint8_t row, uint8_t col, uint16_t value) {
             ret = okmc_action(k);
             break;
         case AKM_GAMEPAD:
-#if defined(XINPUT_ENABLE)
-#    if defined(JOYSTICK_ENABLE)
-            if (game_controller_xinput_enabled())
-#    endif
-                ret = xinput_update(k);
-
-#    if defined(JOYSTICK_ENABLE)
-            else
-#    endif
-#endif
-#ifdef JOYSTICK_ENABLE
-                ret = joystick_update(k);
-#endif
+            ret = gamepad_action(k);
             break;
         case AKM_TOGGLE:
             ret = toggle_action(k);
@@ -738,6 +746,21 @@ bool update_raw_value(uint8_t row, uint8_t col, uint16_t value) {
     }
 
     return ret;
+}
+
+// Must run before the key's configuration is overwritten
+void analog_matrix_release_key(uint8_t row, uint8_t col) {
+    analog_key_t *k = &analog_key_matrix[row][col];
+
+    if (k->mode == AKM_DKS) {
+        okmc_release_key(k);
+    } else if (k->mode == AKM_GAMEPAD) {
+        // Feed zero travel so the button and axis are released
+        uint8_t travel = k->travel;
+        k->travel      = 0;
+        gamepad_action(k);
+        k->travel = travel;
+    }
 }
 
 uint8_t analog_matrix_get_key_mode(uint8_t row, uint8_t col) {

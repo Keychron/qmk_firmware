@@ -14,7 +14,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-/* Mutual exclusion between the repeat-style features (macro repeat, turbo key).
+/* Mutual exclusion between the repeat-style features (macro repeat, turbo key, DKR).
  * Only one of them may be active at a time, so that two features never emit
  * conflicting reports for the same keycode. */
 
@@ -24,6 +24,7 @@ typedef enum {
     REPEAT_LOCK_OWNER_NONE = 0,
     REPEAT_LOCK_OWNER_MACRO,
     REPEAT_LOCK_OWNER_TURBO,
+    REPEAT_LOCK_OWNER_DKR,
 } repeat_lock_owner_t;
 
 static repeat_lock_owner_t repeat_lock_owner;
@@ -61,4 +62,12 @@ bool latching_turbo_lock_acquire(void) {
 
 void latching_turbo_lock_release(void) {
     repeat_lock_release_owner(REPEAT_LOCK_OWNER_TURBO);
+}
+
+bool dkr_lock_acquire(void) {
+    return repeat_lock_acquire_owner(REPEAT_LOCK_OWNER_DKR);
+}
+
+void dkr_lock_release(void) {
+    repeat_lock_release_owner(REPEAT_LOCK_OWNER_DKR);
 }

@@ -26,8 +26,6 @@
 #define DKR_TAP_DELAY 1
 #define DKR_KEY_LIST_MAX 20
 #define DKR_INVALID_IDX 0xFF
-#define DKR_MIN_FREQ 5
-#define DKR_MAX_FREQ 100
 
 typedef struct {
     analog_key_t *key;
@@ -44,6 +42,36 @@ extern bool regular_trigger_action(analog_key_t *key);
 static dkr_state_t dkr_key_list[DKR_KEY_LIST_MAX];
 static uint8_t     dkr_key_list_count = 0;
 static uint8_t     dkr_active_count   = 0;
+static uint32_t    dkr_last_tap_time  = 0;
+static uint8_t     dkr_rr_start_idx   = 0;
+
+__attribute__((weak)) bool dkr_lock_acquire(void) {
+    return true;
+}
+
+__attribute__((weak)) void dkr_lock_release(void) {}
+
+__attribute__((weak)) uint8_t dkr_max_freq(void) {
+    return DKR_MAX_FREQ;
+}
+
+__attribute__((weak)) bool dkr_rate_limited(uint32_t last_action_time) {
+    (void)last_action_time;
+    return false;
+}
+
+static bool dkr_tap(uint16_t keycode) {
+    if (dkr_rate_limited(dkr_last_tap_time)) return false;
+
+    dkr_last_tap_time = timer_read32();
+    tap_code16_delay(keycode, DKR_TAP_DELAY);
+    return true;
+}
+
+static uint16_t dkr_get_keycode(analog_key_t *key) {
+    keypos_t keypos = {.row = key->r, .col = key->c};
+    return keymap_key_to_keycode(layer_switch_get_layer(keypos), keypos);
+}
 
 static dkr_state_t *dkr_get_state(analog_key_t *key) {
     uint8_t idx = key->dkr_idx;
@@ -67,6 +95,7 @@ static inline void clear_dkr_state(analog_key_t *key, dkr_state_t *state) {
     if (dkr_matrix[key->r] & (0x01 << key->c)) {
         dkr_matrix[key->r] &= ~(0x01 << key->c);
         if (dkr_active_count) dkr_active_count--;
+        if (!dkr_active_count) dkr_lock_release();
     }
 
     state->freq      = 0;
@@ -84,7 +113,10 @@ bool dkr_list_is_full(void) {
 
 void dkr_key_init(analog_key_t *key) {
     analog_key_config_t *cfg = &profile_get_current()->key_config[key->r][key->c];
-    if (!dkr_freq_is_valid(cfg->dkr_freq)) cfg->dkr_freq = DKR_MAX_FREQ;
+
+    if (!dkr_freq_is_valid(cfg->dkr_freq)) {
+        cfg->dkr_freq = (cfg->dkr_freq < DKR_MIN_FREQ) ? DKR_MIN_FREQ : DKR_MAX_FREQ;
+    }
 
     dkr_state_t *state = dkr_get_state(key);
 
@@ -120,6 +152,7 @@ void dkr_key_remove(analog_key_t *key) {
 void dkr_clear(void) {
     memset(dkr_matrix, 0, sizeof(dkr_matrix));
     dkr_active_count = 0;
+    dkr_lock_release();
 
     for (uint8_t i = 0; i < dkr_key_list_count; i++) {
         dkr_key_list[i].freq      = 0;
@@ -133,8 +166,7 @@ bool dkr_action(analog_key_t *key) {
     dkr_state_t *state = dkr_get_state(key);
     if (!state) return false;
 
-    uint8_t  layer   = get_highest_layer(default_layer_state | layer_state);
-    uint16_t keycode = keycode_at_keymap_location(layer, key->r, key->c);
+    uint16_t keycode = dkr_get_keycode(key);
 
     bool is_basic = IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode);
 
@@ -177,16 +209,26 @@ bool dkr_action(analog_key_t *key) {
         /* Keep depth within the effective repeat range to avoid overshoot. */
         if (depth_unit > range_unit) depth_unit = range_unit;
 
-        uint8_t freq = (uint16_t)depth_unit * profile_get_current()->key_config[key->r][key->c].dkr_freq / range_unit;
+        uint8_t cfg_freq = profile_get_current()->key_config[key->r][key->c].dkr_freq;
+        uint8_t max_freq = dkr_max_freq();
+        if (cfg_freq > max_freq) cfg_freq = max_freq;
 
-        if (state->freq == 0) {
-            state->last_time = timer_read32();
+        uint8_t freq = (uint16_t)depth_unit * cfg_freq / range_unit;
+
+        // freq can be 0 while active, so only the matrix bit tells whether the key is active
+        if (!(dkr_matrix[key->r] & (0x01 << key->c))) {
+            if (!dkr_lock_acquire()) {
+                state->suppress = true;
+                return false;
+            }
+
+            state->last_time = 0; // 0: first tap still pending
             state->freq      = DKR_FIRST_TAP | freq;
             state->keycode   = keycode;
             dkr_matrix[key->r] |= (0x01 << key->c);
             dkr_active_count++;
 
-            tap_code16_delay(state->keycode, DKR_TAP_DELAY);
+            if (dkr_tap(keycode)) state->last_time = timer_read32();
         } else {
             /* Update frequency */
             state->freq = (state->freq & DKR_FIRST_TAP) | freq;
@@ -202,7 +244,7 @@ bool dkr_get_key_state(analog_key_t *key) {
     dkr_state_t *state = dkr_get_state(key);
 
     if (state && state->freq == 0) {
-        uint16_t keycode = keycode_at_keymap_location(get_highest_layer(default_layer_state | layer_state), key->r, key->c);
+        uint16_t keycode = dkr_get_keycode(key);
         if (!(IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode))) {
             return (key->state == AKS_REGULAR_PRESSED);
         }
@@ -213,23 +255,26 @@ bool dkr_get_key_state(analog_key_t *key) {
 void dkr_task(void) {
     if (!dkr_active_count) return;
 
-    for (uint8_t i = 0; i < dkr_key_list_count; i++) {
+    // Round-robin so the rate limit does not starve later keys
+    uint8_t start = dkr_rr_start_idx < dkr_key_list_count ? dkr_rr_start_idx : 0;
+
+    for (uint8_t step = 0; step < dkr_key_list_count; step++) {
+        uint8_t       i     = (start + step) % dkr_key_list_count;
         dkr_state_t  *state = &dkr_key_list[i];
         analog_key_t *key   = state->key;
-        uint8_t       r     = key->r;
-        uint8_t       c     = key->c;
-        if (dkr_matrix[r] & (0x01 << c)) {
-            if ((state->freq & DKR_FIRST_TAP) == DKR_FIRST_TAP) {
-                if (timer_elapsed32(state->last_time) > 500) {
-                    state->freq &= 0x7F;
-                    state->last_time = timer_read32();
-                }
-            } else if (state->freq && timer_elapsed32(state->last_time) > 1000 / state->freq - DKR_TAP_DELAY) {
-                state->last_time = timer_read32();
+        if (!(dkr_matrix[key->r] & (0x01 << key->c))) continue;
 
-                if (IS_BASIC_KEYCODE(state->keycode) || IS_MODIFIER_KEYCODE(state->keycode)) {
-                    tap_code16_delay(state->keycode, DKR_TAP_DELAY);
-                }
+        bool first_tap = state->freq & DKR_FIRST_TAP;
+
+        if (first_tap && state->last_time != 0) {
+            if (timer_elapsed32(state->last_time) > 500) {
+                state->freq &= ~DKR_FIRST_TAP;
+                state->last_time = timer_read32();
+            }
+        } else if (first_tap || (state->freq && timer_elapsed32(state->last_time) > 1000 / state->freq - DKR_TAP_DELAY)) {
+            if (dkr_tap(state->keycode)) {
+                state->last_time = timer_read32();
+                dkr_rr_start_idx = (i + 1) % dkr_key_list_count;
             }
         }
     }

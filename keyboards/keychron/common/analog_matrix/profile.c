@@ -152,10 +152,17 @@ uint8_t profile_get_current_index(void) {
     return current_profile_index;
 }
 
+static void profile_release_keys(void) {
+    for (uint8_t r = 0; r < MATRIX_ROWS; r++)
+        for (uint8_t c = 0; c < MATRIX_COLS; c++)
+            analog_matrix_release_key(r, c);
+}
+
 bool profile_select(uint8_t prof_idx, bool indication) {
     if (prof_idx >= PROFILE_COUNT) return false;
 
     if (prof_idx != current_profile_index) {
+        profile_release_keys();
         current_profile_index = prof_idx;
 
         cur_prof = &profile[prof_idx];
@@ -235,6 +242,8 @@ bool profile_set_adv_mode(uint8_t *data) {
     memset(&okmc_config, 0, sizeof(okmc_config));
     analog_matrix_profile_t *prof      = profile_get(prof_idx);
     analog_key_config_t *    p_key_cfg = &prof->key_config[row][col];
+
+    if (prof_idx == profile_get_current_index()) analog_matrix_release_key(row, col);
 
     switch (mode) {
         case ADV_MODE_CLEAR:
@@ -329,6 +338,8 @@ bool profile_reset(uint8_t prof_index) {
     if (prof_index >= PROFILE_COUNT) return false;
 
     analog_matrix_profile_t *prof = &profile[prof_index];
+
+    if (prof_index == current_profile_index) profile_release_keys();
 
     memset(prof, 0, sizeof(profile[0]));
     // Default

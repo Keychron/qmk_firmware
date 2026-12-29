@@ -67,10 +67,25 @@ void report_buffer_init(void) {
     report_timer_buffer      = timer_read32();
 }
 
+// Keeps the newest key state when the queue is full, so a release is not lost
+static bool report_buffer_replace_latest(report_buffer_t *report) {
+    if (report->type != REPORT_TYPE_KB && report->type != REPORT_TYPE_NKRO) {
+        return false;
+    }
+
+    uint16_t latest = (report_buffer_queue_head + REPORT_BUFFER_QUEUE_SIZE - 1) % REPORT_BUFFER_QUEUE_SIZE;
+    if (report_buffer_queue[latest].type != report->type) {
+        return false;
+    }
+
+    report_buffer_queue[latest] = *report;
+    return true;
+}
+
 bool report_buffer_enqueue(report_buffer_t *report) {
     uint16_t next = (report_buffer_queue_head + 1) % REPORT_BUFFER_QUEUE_SIZE;
     if (next == report_buffer_queue_tail) {
-        return false;
+        return report_buffer_replace_latest(report);
     }
 
     report_buffer_queue[report_buffer_queue_head] = *report;

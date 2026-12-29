@@ -249,6 +249,10 @@ void transport_changed(transport_t new_transport) {
     led_update_kb(host_keyboard_led_state());
 }
 
+__attribute__((weak)) bool usb_suspend_wakeup_condition_kb(void) {
+    return suspend_wakeup_condition();
+}
+
 void usb_remote_wakeup(void) {
     usb_event_queue_task();
 
@@ -269,7 +273,7 @@ void usb_remote_wakeup(void) {
             /* Do this in the suspended state */
             suspend_power_down(); // on AVR this deep sleeps for 15ms
             /* Remote wakeup */
-            if (suspend_wakeup_condition()
+            if (usb_suspend_wakeup_condition_kb()
 #ifdef ENCODER_ENABLE
                 || encoder_task()
 #endif
