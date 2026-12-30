@@ -226,12 +226,15 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
 #endif
 
 #ifdef JOYSTICK_ENABLE
-#    ifndef JOYSTICK_SHARED_EP
-const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] = {
-#    elif !defined(SHARED_REPORT_STARTED)
+#    if defined(JOYSTICK_SHARED_EP)
+#        if !defined(SHARED_REPORT_STARTED)
 const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
-#        define SHARED_REPORT_STARTED
+#            define SHARED_REPORT_STARTED
+#        endif
+#    elif !defined(SHARED_REPORT_STARTED)
+const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] = {
 #    endif
+#    if defined(JOYSTICK_SHARED_EP) || !defined(SHARED_REPORT_STARTED)
     HID_RI_USAGE_PAGE(8, 0x01),     // Generic Desktop
     HID_RI_USAGE(8, 0x04),          // Joystick
     HID_RI_COLLECTION(8, 0x01),     // Application
@@ -239,39 +242,39 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
         HID_RI_REPORT_ID(8, REPORT_ID_JOYSTICK),
 #    endif
         HID_RI_COLLECTION(8, 0x00), // Physical
-#    if JOYSTICK_AXIS_COUNT > 0
+#        if JOYSTICK_AXIS_COUNT > 0
             HID_RI_USAGE_PAGE(8, 0x01), // Generic Desktop
             HID_RI_USAGE(8, 0x30),      // X
-#        if JOYSTICK_AXIS_COUNT > 1
+#            if JOYSTICK_AXIS_COUNT > 1
             HID_RI_USAGE(8, 0x31),      // Y
-#        endif
-#        if JOYSTICK_AXIS_COUNT > 2
+#            endif
+#            if JOYSTICK_AXIS_COUNT > 2
             HID_RI_USAGE(8, 0x32),      // Z
-#        endif
-#        if JOYSTICK_AXIS_COUNT > 3
+#            endif
+#            if JOYSTICK_AXIS_COUNT > 3
             HID_RI_USAGE(8, 0x33),      // Rx
-#        endif
-#        if JOYSTICK_AXIS_COUNT > 4
+#            endif
+#            if JOYSTICK_AXIS_COUNT > 4
             HID_RI_USAGE(8, 0x34),      // Ry
-#        endif
-#        if JOYSTICK_AXIS_COUNT > 5
+#            endif
+#            if JOYSTICK_AXIS_COUNT > 5
             HID_RI_USAGE(8, 0x35),      // Rz
-#        endif
-#        if JOYSTICK_AXIS_RESOLUTION == 8
+#            endif
+#            if JOYSTICK_AXIS_RESOLUTION == 8
             HID_RI_LOGICAL_MINIMUM(8, -JOYSTICK_MAX_VALUE),
             HID_RI_LOGICAL_MAXIMUM(8, JOYSTICK_MAX_VALUE),
             HID_RI_REPORT_COUNT(8, JOYSTICK_AXIS_COUNT),
             HID_RI_REPORT_SIZE(8, 0x08),
-#        else
+#            else
             HID_RI_LOGICAL_MINIMUM(16, -JOYSTICK_MAX_VALUE),
             HID_RI_LOGICAL_MAXIMUM(16, JOYSTICK_MAX_VALUE),
             HID_RI_REPORT_COUNT(8, JOYSTICK_AXIS_COUNT),
             HID_RI_REPORT_SIZE(8, 0x10),
-#        endif
+#            endif
             HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
-#    endif
+#        endif
 
-#    ifdef JOYSTICK_HAS_HAT
+#        ifdef JOYSTICK_HAS_HAT
             // Hat Switch (4 bits)
             HID_RI_USAGE(8, 0x39), // Hat Switch
             HID_RI_LOGICAL_MINIMUM(8, 0x00),
@@ -286,9 +289,9 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
             HID_RI_REPORT_COUNT(8, 0x04),
             HID_RI_REPORT_SIZE(8, 0x01),
             HID_RI_INPUT(8, HID_IOF_CONSTANT),
-#    endif
+#        endif
 
-#    if JOYSTICK_BUTTON_COUNT > 0
+#        if JOYSTICK_BUTTON_COUNT > 0
             HID_RI_USAGE_PAGE(8, 0x09), // Button
             HID_RI_USAGE_MINIMUM(8, 0x01),
             HID_RI_USAGE_MAXIMUM(8, JOYSTICK_BUTTON_COUNT),
@@ -298,16 +301,17 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
             HID_RI_REPORT_SIZE(8, 0x01),
             HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
 
-#        if (JOYSTICK_BUTTON_COUNT % 8) != 0
+#            if (JOYSTICK_BUTTON_COUNT % 8) != 0
             HID_RI_REPORT_COUNT(8, 8 - (JOYSTICK_BUTTON_COUNT % 8)),
             HID_RI_REPORT_SIZE(8, 0x01),
             HID_RI_INPUT(8, HID_IOF_CONSTANT),
+#            endif
 #        endif
-#    endif
         HID_RI_END_COLLECTION(0),
     HID_RI_END_COLLECTION(0),
 #    ifndef JOYSTICK_SHARED_EP
 };
+#    endif
 #    endif
 #endif
 
@@ -446,6 +450,82 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
 #endif
 
 #ifdef SHARED_EP_ENABLE
+};
+#endif
+
+#if defined(JOYSTICK_ENABLE) && !defined(JOYSTICK_SHARED_EP) && defined(SHARED_REPORT_STARTED)
+const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] = {
+    HID_RI_USAGE_PAGE(8, 0x01),     // Generic Desktop
+    HID_RI_USAGE(8, 0x04),          // Joystick
+    HID_RI_COLLECTION(8, 0x01),     // Application
+        HID_RI_COLLECTION(8, 0x00), // Physical
+#    if JOYSTICK_AXIS_COUNT > 0
+            HID_RI_USAGE_PAGE(8, 0x01), // Generic Desktop
+            HID_RI_USAGE(8, 0x30),      // X
+#        if JOYSTICK_AXIS_COUNT > 1
+            HID_RI_USAGE(8, 0x31),      // Y
+#        endif
+#        if JOYSTICK_AXIS_COUNT > 2
+            HID_RI_USAGE(8, 0x32),      // Z
+#        endif
+#        if JOYSTICK_AXIS_COUNT > 3
+            HID_RI_USAGE(8, 0x33),      // Rx
+#        endif
+#        if JOYSTICK_AXIS_COUNT > 4
+            HID_RI_USAGE(8, 0x34),      // Ry
+#        endif
+#        if JOYSTICK_AXIS_COUNT > 5
+            HID_RI_USAGE(8, 0x35),      // Rz
+#        endif
+#        if JOYSTICK_AXIS_RESOLUTION == 8
+            HID_RI_LOGICAL_MINIMUM(8, -JOYSTICK_MAX_VALUE),
+            HID_RI_LOGICAL_MAXIMUM(8, JOYSTICK_MAX_VALUE),
+            HID_RI_REPORT_COUNT(8, JOYSTICK_AXIS_COUNT),
+            HID_RI_REPORT_SIZE(8, 0x08),
+#        else
+            HID_RI_LOGICAL_MINIMUM(16, -JOYSTICK_MAX_VALUE),
+            HID_RI_LOGICAL_MAXIMUM(16, JOYSTICK_MAX_VALUE),
+            HID_RI_REPORT_COUNT(8, JOYSTICK_AXIS_COUNT),
+            HID_RI_REPORT_SIZE(8, 0x10),
+#        endif
+            HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
+#    endif
+
+#    ifdef JOYSTICK_HAS_HAT
+            // Hat Switch (4 bits)
+            HID_RI_USAGE(8, 0x39), // Hat Switch
+            HID_RI_LOGICAL_MINIMUM(8, 0x00),
+            HID_RI_LOGICAL_MAXIMUM(8, 0x07),
+            HID_RI_PHYSICAL_MINIMUM(8, 0),
+            HID_RI_PHYSICAL_MAXIMUM(16, 315),
+            HID_RI_UNIT(8, 0x14),  // Degree, English Rotation
+            HID_RI_REPORT_COUNT(8, 1),
+            HID_RI_REPORT_SIZE(8, 4),
+            HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE | HID_IOF_NULLSTATE),
+            // Padding (4 bits)
+            HID_RI_REPORT_COUNT(8, 0x04),
+            HID_RI_REPORT_SIZE(8, 0x01),
+            HID_RI_INPUT(8, HID_IOF_CONSTANT),
+#    endif
+
+#    if JOYSTICK_BUTTON_COUNT > 0
+            HID_RI_USAGE_PAGE(8, 0x09), // Button
+            HID_RI_USAGE_MINIMUM(8, 0x01),
+            HID_RI_USAGE_MAXIMUM(8, JOYSTICK_BUTTON_COUNT),
+            HID_RI_LOGICAL_MINIMUM(8, 0x00),
+            HID_RI_LOGICAL_MAXIMUM(8, 0x01),
+            HID_RI_REPORT_COUNT(8, JOYSTICK_BUTTON_COUNT),
+            HID_RI_REPORT_SIZE(8, 0x01),
+            HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
+
+#        if (JOYSTICK_BUTTON_COUNT % 8) != 0
+            HID_RI_REPORT_COUNT(8, 8 - (JOYSTICK_BUTTON_COUNT % 8)),
+            HID_RI_REPORT_SIZE(8, 0x01),
+            HID_RI_INPUT(8, HID_IOF_CONSTANT),
+#        endif
+#    endif
+        HID_RI_END_COLLECTION(0),
+    HID_RI_END_COLLECTION(0),
 };
 #endif
 
@@ -1300,6 +1380,15 @@ PROGMEM uint8_t extendedPropertiesDescriptor[0x92] =
     'a',0,'f',0,'e',0,'e',0,'-',0,'9',0,'8',0,'1',0,'c',0,'d',0,
     '0',0,'7',0,'0',0,'2',0,'1',0,'6',0,'3',0,'}',0,0,0,0,0,
 };
+
+enum {
+    COMPAT_ID_DESCRIPTOR_LENGTH                 = 0x28,
+    COMPAT_ID_DESCRIPTOR_INTERFACE_NUMBER_INDEX = 16,
+    COMPAT_ID_DESCRIPTOR_COMPATIBLE_ID_INDEX    = 18,
+    COMPAT_ID_DESCRIPTOR_COMPATIBLE_ID_LENGTH   = 8,
+    COMPAT_ID_DESCRIPTOR_SUBCOMPAT_ID_INDEX     = 26,
+    COMPAT_ID_DESCRIPTOR_SUBCOMPAT_ID_LENGTH    = 8,
+};
 #endif
 
 // clang-format on
@@ -1492,6 +1581,14 @@ uint16_t get_usb_descriptor(const uint16_t wValue, const uint16_t wIndex, const 
 }
 
 #ifdef XINPUT_ENABLE
+__attribute__((weak)) uint8_t get_xinput_interface_number_kb(void) {
+    return XINPUT_INTERFACE;
+}
+
+__attribute__((weak)) bool get_xinput_compat_id_enabled_kb(void) {
+    return true;
+}
+
 __attribute__((weak)) void get_usb_vendor_descriptor_kb(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress, uint16_t *size) { }
 
 uint16_t get_usb_vendor_descriptor(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress) {
@@ -1499,10 +1596,28 @@ uint16_t get_usb_vendor_descriptor(uint8_t recipient, uint8_t reqeuest, const ui
     uint16_t      Size            = NO_DESCRIPTOR;
 
     if (recipient == USB_RTYPE_RECIPIENT_DEVICE && reqeuest == USB_REQ_GET_MS_DESCRIPTOR) {
-        if (wIndex == 4) {
-            Address = &compatIdDescriptor;
-            Size = 0x28;
-        } else if (wIndex == 5 && wLength == 0) {
+        if (wIndex == MS_DESC_INDEX_COMPAT_ID) {
+            uint8_t interface_number   = get_xinput_interface_number_kb();
+            bool    compat_id_enabled  = get_xinput_compat_id_enabled_kb();
+
+            if (interface_number == XINPUT_INTERFACE && compat_id_enabled) {
+                Address = &compatIdDescriptor;
+            } else {
+                static uint8_t compat_id_descriptor[COMPAT_ID_DESCRIPTOR_LENGTH];
+
+                memcpy(compat_id_descriptor, compatIdDescriptor, sizeof(compat_id_descriptor));
+                compat_id_descriptor[COMPAT_ID_DESCRIPTOR_INTERFACE_NUMBER_INDEX] = interface_number;
+
+                if (!compat_id_enabled) {
+                    /* Keep the descriptor structurally valid while advertising no XUSB compatible ID. */
+                    memset(compat_id_descriptor + COMPAT_ID_DESCRIPTOR_COMPATIBLE_ID_INDEX, 0, COMPAT_ID_DESCRIPTOR_COMPATIBLE_ID_LENGTH);
+                    memset(compat_id_descriptor + COMPAT_ID_DESCRIPTOR_SUBCOMPAT_ID_INDEX, 0, COMPAT_ID_DESCRIPTOR_SUBCOMPAT_ID_LENGTH);
+                }
+
+                Address                                                           = compat_id_descriptor;
+            }
+            Size = COMPAT_ID_DESCRIPTOR_LENGTH;
+        } else if (wIndex == MS_DESC_INDEX_PROPERTIES && wLength == 0) {
             Address = &extendedPropertiesDescriptor;
             Size = 0x28;
         }

@@ -53,7 +53,7 @@
 #endif
 
 #ifndef XINPUT_HID_DESCRIPTOR_LEN
-#define XINPUT_HID_DESCRIPTOR_LEN 0x11
+#    define XINPUT_HID_DESCRIPTOR_LEN 0x11
 #endif
 
 /*
@@ -158,6 +158,10 @@ typedef struct {
 #endif
 } USB_Descriptor_Configuration_t;
 
+#if defined(JOYSTICK_ENABLE) && defined(XINPUT_ENABLE) && !defined(JOYSTICK_SHARED_EP)
+#    define JOYSTICK_XINPUT_SHARED_EP
+#endif
+
 /*
  * Interface indexes
  */
@@ -224,11 +228,11 @@ enum usb_endpoints {
     __unused_epnum__ = NEXT_EPNUM, // Endpoint numbering starts at 1
 
 #ifdef XINPUT_ENABLE
-        XINPUT_IN_EPNUM = NEXT_EPNUM,
+    XINPUT_IN_EPNUM = NEXT_EPNUM,
 #    ifdef USB_ENDPOINTS_ARE_REORDERABLE
 #        define XINPUT_OUT_EPNUM XINPUT_IN_EPNUM
 #    else
-         #error("xinput require same endpoint for in and out")
+#        error("xinput require same endpoint for in and out")
 #    endif
 #endif
 
@@ -281,8 +285,10 @@ enum usb_endpoints {
 #endif
 
 #ifdef JOYSTICK_ENABLE
-#    if !defined(JOYSTICK_SHARED_EP)
-    JOYSTICK_IN_EPNUM = NEXT_EPNUM,
+#    if defined(JOYSTICK_XINPUT_SHARED_EP)
+#        define JOYSTICK_IN_EPNUM XINPUT_IN_EPNUM
+#    elif !defined(JOYSTICK_SHARED_EP)
+    JOYSTICK_IN_EPNUM     = NEXT_EPNUM,
 #    else
 #        define JOYSTICK_IN_EPNUM SHARED_IN_EPNUM
 #    endif
@@ -321,18 +327,26 @@ enum usb_endpoints {
 #define DIGITIZER_EPSIZE 8
 #define XINPUT_EPSIZE 32
 
+#if defined(JOYSTICK_XINPUT_SHARED_EP)
+#    undef JOYSTICK_EPSIZE
+#    define JOYSTICK_EPSIZE XINPUT_EPSIZE
+#endif
+
 #if defined(XINPUT_ENABLE)
 #    define USB_RTYPE_TYPE_OS_FEATURE 0xC0U
 
 #    ifndef USB_REQ_GET_MS_DESCRIPTOR
 #        define USB_REQ_GET_MS_DESCRIPTOR 4U
 #    endif
+
+#    define MS_DESC_INDEX_COMPAT_ID 4U
+#    define MS_DESC_INDEX_PROPERTIES 5U
 #endif
 
 uint16_t get_usb_descriptor(const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress);
 uint16_t get_usb_vendor_descriptor(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress);
 #ifdef XINPUT_ENABLE
 uint16_t get_usb_vendor_descriptor(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress);
-void get_usb_vendor_descriptor_kb(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress, uint16_t *size);
+uint8_t  get_xinput_interface_number_kb(void);
+void     get_usb_vendor_descriptor_kb(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void** const DescriptorAddress, uint16_t* size);
 #endif
-

@@ -78,7 +78,7 @@ typedef enum {
     USB_ENDPOINT_IN_MOUSE,
 #endif
 
-#if defined(JOYSTICK_ENABLE) && !defined(JOYSTICK_SHARED_EP)
+#if defined(JOYSTICK_ENABLE) && !defined(JOYSTICK_SHARED_EP) && !defined(JOYSTICK_XINPUT_SHARED_EP)
     USB_ENDPOINT_IN_JOYSTICK,
 #endif
 
@@ -124,6 +124,9 @@ typedef enum {
 #    if defined(DIGITIZER_SHARED_EP)
     USB_ENDPOINT_IN_DIGITIZER = USB_ENDPOINT_IN_SHARED,
 #    endif
+#endif
+#if defined(JOYSTICK_XINPUT_SHARED_EP)
+    USB_ENDPOINT_IN_JOYSTICK = USB_ENDPOINT_IN_XINPUT,
 #endif
 } usb_endpoint_in_lut_t;
 

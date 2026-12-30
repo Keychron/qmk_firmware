@@ -50,24 +50,16 @@ bool get_joy_stick_report_descriptor_info(uint16_t *pos_begin, uint16_t *pos_end
 void get_usb_descriptor_kb(const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void **const DescriptorAddress, uint16_t *size) {
 #if defined(JOYSTICK_ENABLE) && defined(XINPUT_ENABLE)
 
-    const uint8_t   DescriptorType  = (wValue >> 8);
-    const uint8_t   DescriptorIndex = (wValue & 0xFF);
-    static bool     recal           = false;
+    const uint8_t DescriptorType = (wValue >> 8);
+#    if defined(JOYSTICK_SHARED_EP)
+    static bool     recal = false;
     static uint16_t pos_begin, pos_end;
     static uint16_t original_hid_rpt_len = 0;
 
     if (original_hid_rpt_len == 0) original_hid_rpt_len = ConfigurationDescriptor->Shared_HID.HIDReportLength;
+#    endif
 
     switch (DescriptorType) {
-        case DTYPE_String:
-#    if defined(XINPUT_ENABLE)
-            if (!game_controller_xinput_enabled() && DescriptorIndex == 0xEE) {
-                *DescriptorAddress = NULL;
-                *size              = 0;
-            }
-#    endif
-            break;
-
         case DTYPE_Configuration:
 #    if defined(JOYSTICK_SHARED_EP)
         {
@@ -84,29 +76,38 @@ void get_usb_descriptor_kb(const uint16_t wValue, const uint16_t wIndex, const u
             }
         }
 #    else
-            //  TODO:
-            //            uint8_t xinput_desc_len = sizeof(USB_Descriptor_Interface_t) + 0x11 + sizeof(USB_Descriptor_Endpoint_t) * 2;
-            //            uint8_t joy_desc_len    = sizeof(USB_Descriptor_Interface_t) + sizeof(USB_HID_Descriptor_HID_t) + sizeof(USB_Descriptor_Endpoint_t);
-            //            if (xinput_mode) {
-            //                static USB_Descriptor_Configuration_t *xinput_mode_desc = NULL;
+        {
+            static USB_Descriptor_Configuration_t *xinput_mode_desc = NULL;
 
-            //                if (xinput_mode_desc == NULL) {
-            //                    xinput_mode_desc = (void *)malloc(sizeof(USB_Descriptor_Configuration_t));
-            //                    memcpy(xinput_mode_desc, &ConfigurationDescriptor, sizeof(USB_Descriptor_Configuration_t));
-            //                    // Move xinput descriptor
-            //                    memcpy(&xinput_mode_desc->Joystick_Interface, &xinput_mode_desc->Xinput_Interface, xinput_desc_len);
-            //                }
-            //                *DescriptorAddress = xinput_mode_desc;
-            //                *Size -= joy_desc_len;
-            //            } else {
-            //                *Size -= xinput_desc_len;
-            //            }
+            const uint8_t joy_desc_len    = sizeof(USB_Descriptor_Interface_t) + sizeof(USB_HID_Descriptor_HID_t) + sizeof(USB_Descriptor_Endpoint_t);
+            const uint8_t xinput_desc_len = sizeof(USB_Descriptor_Interface_t) + 0x11 + sizeof(USB_Descriptor_Endpoint_t) * 2;
 
+            if (!game_controller_xinput_enabled()) {
+                ConfigurationDescriptor->Config.TotalInterfaces        = TOTAL_INTERFACES - 1;
+                ConfigurationDescriptor->Config.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t) - xinput_desc_len;
+                *size                                                  = sizeof(USB_Descriptor_Configuration_t) - xinput_desc_len;
+            } else {
+                if (xinput_mode_desc == NULL) {
+                    xinput_mode_desc = (USB_Descriptor_Configuration_t *)malloc(sizeof(USB_Descriptor_Configuration_t));
+                }
+
+                if (xinput_mode_desc != NULL) {
+                    memcpy(xinput_mode_desc, &ConfigurationDescriptor, sizeof(USB_Descriptor_Configuration_t));
+                    // The XInput interface takes over the joystick slot and interface number
+                    memmove(&xinput_mode_desc->Joystick_Interface, &xinput_mode_desc->Xinput_Interface, xinput_desc_len);
+                    xinput_mode_desc->Joystick_Interface.InterfaceNumber = JOYSTICK_INTERFACE;
+                    xinput_mode_desc->Config.TotalInterfaces             = TOTAL_INTERFACES - 1;
+                    xinput_mode_desc->Config.TotalConfigurationSize      = sizeof(USB_Descriptor_Configuration_t) - joy_desc_len;
+                    *DescriptorAddress                                   = xinput_mode_desc;
+                    *size                                                = sizeof(USB_Descriptor_Configuration_t) - joy_desc_len;
+                }
+            }
+        }
 #    endif
         break;
         case HID_DTYPE_Report:
             switch (wIndex) {
-#    ifdef SHARED_EP_ENABLE
+#    if defined(SHARED_EP_ENABLE) && defined(JOYSTICK_SHARED_EP)
                 case SHARED_INTERFACE:
 
                     *DescriptorAddress = &SharedReport;
@@ -134,9 +135,33 @@ void get_usb_descriptor_kb(const uint16_t wValue, const uint16_t wIndex, const u
 #endif
 }
 
+uint8_t get_xinput_interface_number_kb(void) {
+#if defined(XINPUT_ENABLE) && defined(JOYSTICK_ENABLE) && !defined(JOYSTICK_SHARED_EP)
+    if (game_controller_xinput_enabled()) {
+        /*
+         * In XInput mode the configuration descriptor is rebuilt so the XInput
+         * interface is exposed from the joystick slot and renumbered to
+         * JOYSTICK_INTERFACE. The Microsoft OS descriptor must report the
+         * interface number that is actually visible to the host.
+         */
+        return JOYSTICK_INTERFACE;
+    }
+#endif
+
+    return XINPUT_INTERFACE;
+}
+
+bool get_xinput_compat_id_enabled_kb(void) {
+#if defined(XINPUT_ENABLE) && defined(JOYSTICK_ENABLE)
+    return game_controller_xinput_enabled();
+#else
+    return true;
+#endif
+}
+
 void get_usb_vendor_descriptor_kb(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void **const DescriptorAddress, uint16_t *size) {
 #if XINPUT_ENABLE
-    if (!game_controller_xinput_enabled()) {
+    if (!game_controller_xinput_enabled() && wIndex == MS_DESC_INDEX_PROPERTIES) {
         *DescriptorAddress = NULL;
         *size              = 0;
     }
