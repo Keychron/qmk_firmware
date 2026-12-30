@@ -27,6 +27,7 @@ endif
 
 ifeq ($(strip $(MCU)), WB32F3G71)
 SRC += $(WIRELESS_DIR)/lpm_wb32f3g71.c
+OPT_DEFS += -DCONNECTED_IDLE_TIME=3600
 endif
 
 ifeq ($(strip $(RGB_MATRIX_ENABLE)), yes)

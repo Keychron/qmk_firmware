@@ -382,6 +382,15 @@ void lpm_task(void) {
 
     if (lpm_any_matrix_action() || !allow_low_power_mode(LOW_POWER_MODE)) return;
 
+#ifdef MCU_WB32
+    if (get_transport() == TRANSPORT_BLUETOOTH || get_transport() == TRANSPORT_P2P4) {
+        if (wireless_get_state() == WT_CONNECTED) {
+            /* Don't enter low power mode if bluetooth is active, otherwise it will cause connection issue. */
+            return;
+        }
+    }
+#endif
+
     lpm_pre_enter_low_power();
     lpm_enter_low_power();
     lpm_post_enter_low_power();
