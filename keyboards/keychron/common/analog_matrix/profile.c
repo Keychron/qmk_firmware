@@ -265,7 +265,7 @@ bool profile_set_adv_mode(uint8_t *data) {
     okmc_config_t okmc_config;
     memset(&okmc_config, 0, sizeof(okmc_config));
     analog_matrix_profile_t *prof      = profile_get(prof_idx);
-    analog_key_config_t *    p_key_cfg = &prof->key_config[row][col];
+    analog_key_config_t     *p_key_cfg = &prof->key_config[row][col];
 
     if (prof_idx == profile_get_current_index()) analog_matrix_release_key(row, col);
 
@@ -302,20 +302,20 @@ bool profile_set_adv_mode(uint8_t *data) {
             p_key_cfg->adv_mode_data = 0;
             break;
 
-#ifdef ANALOG_REPEAT_ENABLE
-#    ifdef DKR_ENABLE
+#    ifdef ANALOG_REPEAT_ENABLE
+#        ifdef DKR_ENABLE
         case ADV_MODE_DKR: // fall through
-#    endif
-#    ifdef TURBO_ENABLE
+#        endif
+#        ifdef TURBO_ENABLE
         case ADV_MODE_TURBO:
-#    endif
+#        endif
             /* Repeat frequency is specified by the index */
             if (repeat_list_is_full() || !repeat_freq_is_valid(index)) return false;
 
             p_key_cfg->adv_mode = (mode == ADV_MODE_TURBO) ? AKM_TURBO : AKM_DKR;
             p_key_cfg->freq     = index;
             break;
-#endif
+#    endif
 
         default:
             return false;
@@ -365,6 +365,55 @@ bool profile_save(uint8_t prof_index) {
     return true;
 }
 
+// The key config must be zeroed beforehand
+static void profile_set_default_key(uint8_t prof_idx, uint8_t row, uint8_t col) {
+    analog_key_config_t *key = &profile[prof_idx].key_config[row][col];
+
+    key->mode     = default_profiles[prof_idx][row][col] & 0x3;
+    key->adv_mode = (default_profiles[prof_idx][row][col] >> 2) & 0x07;
+    if (key->adv_mode == AKM_GAMEPAD) {
+        key->js_axis = default_profiles[prof_idx][row][col] >> 5;
+    }
+}
+
+static void profile_clear_key(uint8_t prof_idx, uint8_t row, uint8_t col) {
+    analog_matrix_profile_t *prof               = &profile[prof_idx];
+    analog_key_config_t     *key                = &prof->key_config[row][col];
+    bool                     is_current_profile = prof_idx == current_profile_index;
+
+    if (is_current_profile) analog_matrix_release_key(row, col);
+
+    // Clear relative DKS
+    if (key->adv_mode == AKM_DKS && key->okmc_idx < OKMC_COUNT) {
+        memset(&prof->okmc[key->okmc_idx], 0, sizeof(okmc_config_t));
+    }
+
+    // Reset key
+    memset(key, 0, sizeof(analog_key_config_t));
+    profile_set_default_key(prof_idx, row, col);
+
+    // Clear SOCD
+    for (uint8_t i = 0; i < SOCD_COUNT; i++) {
+        socd_config_t *socd = &prof->socd[i];
+        if (socd->type && ((socd->key_1_row == row && socd->key_1_col == col) || (socd->key_2_row == row && socd->key_2_col == col))) {
+            memset(socd, 0, sizeof(socd_config_t));
+        }
+    }
+
+    if (is_current_profile) update_key_config(row, col);
+}
+
+bool profile_clear_keys(uint8_t prof_idx, const uint32_t row[]) {
+    if (prof_idx >= PROFILE_COUNT) return false;
+
+    for (uint8_t r = 0; r < MATRIX_ROWS; r++)
+        for (uint8_t c = 0; c < MATRIX_COLS; c++) {
+            if (row[r] & (0x01 << c)) profile_clear_key(prof_idx, r, c);
+        }
+
+    return true;
+}
+
 bool profile_reset(uint8_t prof_index) {
     if (prof_index >= PROFILE_COUNT) return false;
 
@@ -380,11 +429,7 @@ bool profile_reset(uint8_t prof_index) {
 
     for (uint8_t r = 0; r < MATRIX_ROWS; r++)
         for (uint8_t c = 0; c < MATRIX_COLS; c++) {
-            prof->key_config[r][c].mode     = default_profiles[prof_index][r][c] & 0x3;
-            prof->key_config[r][c].adv_mode = (default_profiles[prof_index][r][c] >> 2) & 0x07;
-            if (prof->key_config[r][c].adv_mode == AKM_GAMEPAD) {
-                prof->key_config[r][c].js_axis = default_profiles[prof_index][r][c] >> 5;
-            }
+            profile_set_default_key(prof_index, r, c);
         }
 
     profile_save(prof_index);

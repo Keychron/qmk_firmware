@@ -30,6 +30,7 @@ bool profile_set_traval(uint8_t prof_idx, uint8_t mode, uint8_t act_pt, uint8_t 
 bool profile_set_name(uint8_t prof_idx, uint8_t len, uint8_t *name);
 bool profile_set_socd(uint8_t *data);
 bool profile_reset(uint8_t prof_index);
+bool profile_clear_keys(uint8_t prof_idx, const uint32_t row[]);
 bool profile_save(uint8_t prof_index);
 bool profile_set_adv_mode(uint8_t *data);
 void process_profile_select_combo(void);

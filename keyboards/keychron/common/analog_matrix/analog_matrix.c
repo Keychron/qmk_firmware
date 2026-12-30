@@ -977,6 +977,16 @@ void analog_matrix_rx(uint8_t *data, uint8_t length) {
             data[2] = success ? 0 : 1;
             break;
 
+        case AMC_CLEAR_KEYS: {
+            uint8_t  profile               = data[2];
+            uint32_t row_mask[MATRIX_ROWS] = {0};
+            for (uint8_t i = 0, j = 3; i < MATRIX_ROWS; i++, j += 3) {
+                memcpy(&row_mask[i], &data[j], 3);
+            }
+            success = profile_clear_keys(profile, row_mask);
+            data[2] = success ? 0 : 1;
+        } break;
+
         case AMC_RESET_PROFILE:
             success = profile_reset(data[2]);
             update_travel_configs();
