@@ -21,10 +21,11 @@
 #include "nvm_eeprom_eeconfig_internal.h"
 #include "analog_matrix.h"
 
-uint8_t      game_controller_mode;
-point_t      curve[CURVE_POINTS_COUNT];
-float        slope[CURVE_POINTS_COUNT - 1];
-matrix_row_t game_controller_matrix[MATRIX_ROWS] = {0};
+uint8_t        game_controller_mode;      // XINPUT and DISABLE bits match the USB configuration in use
+static uint8_t game_controller_mode_full; // saved setting, may hold pending changes
+point_t        curve[CURVE_POINTS_COUNT];
+float          slope[CURVE_POINTS_COUNT - 1];
+matrix_row_t   game_controller_matrix[MATRIX_ROWS] = {0};
 
 void game_controller_curve_init(point_t *pt) {
     memcpy(curve, pt, CURVE_POINTS_COUNT * SIZE_OF_POINT_T);
@@ -37,29 +38,32 @@ void game_controller_curve_init(point_t *pt) {
 }
 
 void game_controller_mode_init(uint8_t mode) {
-    game_controller_mode = mode;
+    game_controller_mode = game_controller_mode_full = mode;
 }
 
 bool game_controller_mode_get(uint8_t *data) {
-    data[1] = game_controller_mode;
+    data[1] = game_controller_mode_full;
     return true;
 }
 
 bool game_controller_mode_set(uint8_t mode) {
-    if (game_controller_mode == mode) return false;
+    // Switching interfaces needs a new USB configuration
+    const uint8_t deferred = GC_MASK_XINPUT | GC_MASK_DISABLE;
+    uint8_t       new_mode = (game_controller_mode & deferred) | (mode & ~deferred);
 
-    // Release outputs while the old mode still selects the interface
-    game_controller_clear();
-    game_controller_mode = mode;
+    if (new_mode == game_controller_mode && mode == game_controller_mode_full) return false;
+
+    if (new_mode != game_controller_mode) {
+        // Release outputs while the old mode is still in effect
+        game_controller_clear();
+        game_controller_mode = new_mode;
+    }
+    game_controller_mode_full = mode;
 
     // Save
     if (!eeconfig_is_kb_datablock_valid()) eeprom_update_dword(EECONFIG_KEYBOARD, (EECONFIG_KB_DATA_VERSION));
 
-    analog_matrix_eeprom_update(&game_controller_mode, (uint8_t *)OFFSET_GAME_CONTROLLER_MODE_START, 1);
-    // usbDisconnectBus(&USBD1);
-    // usbStop(&USBD1);
-    // wait_ms(1000);
-    // usb_start(&USBD1);
+    analog_matrix_eeprom_update(&game_controller_mode_full, (uint8_t *)OFFSET_GAME_CONTROLLER_MODE_START, 1);
 
     return true;
 }
