@@ -109,6 +109,30 @@
 #    define AUTO_CALIB_VALID_RELASING_TIME 1000
 #endif
 
+enum {
+    AMC_GET_VERSION = 0x01,
+
+    AMC_GET_PROFILES_INFO = 0x10,
+    AMC_SELECT_PROFILE,
+    AMC_GET_PROFILE_RAW,
+    AMC_SET_PROFILE_NAME,
+    AMC_SET_TRAVAL,
+    AMC_SET_ADVANCE_MODE,
+    AMC_SET_SOCD,
+    AMC_RESET_PROFILE = 0x1E,
+    AMC_SAVE_PROFILE  = 0x1F,
+    AMC_GET_CURVE     = 0x20,
+    AMC_SET_CURVE,
+    AMC_GET_GAME_CONTROLLER_MODE,
+    AMC_SET_GAME_CONTROLLER_MODE,
+
+    AMC_GET_REALTIME_TRAVEL = 0x30,
+
+    AMC_CALIBRATE = 0x40,
+    AMC_GET_CALIBRATE_STATE,
+    AMC_GET_CALIBRATED_VALUE,
+};
+
 void analog_matrix_init(void);
 void analog_matrix_eeconfig_init(void);
 bool update_raw_value(uint8_t row, uint8_t col, uint16_t value);

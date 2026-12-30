@@ -24,6 +24,11 @@
 #include "eeconfig.h"
 #include "eeprom.h"
 #include "nvm_eeprom_eeconfig_internal.h"
+#ifdef STATE_NOTIFY_ENABLE
+#    include "raw_hid.h"
+#    include "keychron_raw_hid.h"
+#    include "usb_descriptor.h"
+#endif
 
 #ifdef ANANLOG_MATRIX
 #    ifndef PROF_KEY_COL_OFFSET
@@ -159,6 +164,20 @@ static void profile_release_keys(void) {
             analog_matrix_release_key(r, c);
 }
 
+#    ifdef STATE_NOTIFY_ENABLE
+static void profile_changed_notify(uint8_t prof_idx) {
+#        ifdef RAW_ENABLE
+    uint8_t buf[RAW_EPSIZE] = {0};
+
+    buf[0] = KC_ANALOG_MATRIX;
+    buf[1] = AMC_SELECT_PROFILE;
+    buf[2] = prof_idx;
+
+    raw_hid_send(buf, RAW_EPSIZE);
+#        endif
+}
+#    endif
+
 bool profile_select(uint8_t prof_idx, bool indication) {
     if (prof_idx >= PROFILE_COUNT) return false;
 
@@ -173,6 +192,10 @@ bool profile_select(uint8_t prof_idx, bool indication) {
         eeprom_update_dword(EECONFIG_KEYBOARD, (EECONFIG_KB_DATA_VERSION));
         analog_matrix_eeprom_update(&prof_idx, (void *)OFFSET_CURRENT_PROFILE, 1);
         analog_matrix_clear_advance_keys();
+#    ifdef STATE_NOTIFY_ENABLE
+        // Only key-initiated switches set indication; the host knows about its own
+        if (indication) profile_changed_notify(prof_idx);
+#    endif
     }
     if (indication) {
 #    ifdef LED_MATRIX_ENABLE
