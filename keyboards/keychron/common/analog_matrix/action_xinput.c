@@ -216,7 +216,7 @@ void xinput_clear(void) {
 
 void xinput_task(void) {
 #    ifdef JOYSTICK_ENABLE
-    if (game_controller_xinput_enabled())
+    if (!game_controller_disabled() && game_controller_xinput_enabled())
 #    endif
     {
         xinput_action();

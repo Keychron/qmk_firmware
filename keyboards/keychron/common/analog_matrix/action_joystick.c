@@ -197,7 +197,7 @@ static void joystick_action(void) {
 
 void joystick_action_task(void) {
 #    ifdef XINPUT_ENABLE
-    if (!game_controller_xinput_enabled())
+    if (!game_controller_disabled() && !game_controller_xinput_enabled())
 #    endif
         joystick_action();
 }

@@ -82,7 +82,11 @@ void get_usb_descriptor_kb(const uint16_t wValue, const uint16_t wIndex, const u
             const uint8_t joy_desc_len    = sizeof(USB_Descriptor_Interface_t) + sizeof(USB_HID_Descriptor_HID_t) + sizeof(USB_Descriptor_Endpoint_t);
             const uint8_t xinput_desc_len = sizeof(USB_Descriptor_Interface_t) + 0x11 + sizeof(USB_Descriptor_Endpoint_t) * 2;
 
-            if (!game_controller_xinput_enabled()) {
+            if (game_controller_disabled()) {
+                ConfigurationDescriptor->Config.TotalInterfaces        = TOTAL_INTERFACES - 2;
+                ConfigurationDescriptor->Config.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t) - joy_desc_len - xinput_desc_len;
+                *size                                                  = sizeof(USB_Descriptor_Configuration_t) - joy_desc_len - xinput_desc_len;
+            } else if (!game_controller_xinput_enabled()) {
                 ConfigurationDescriptor->Config.TotalInterfaces        = TOTAL_INTERFACES - 1;
                 ConfigurationDescriptor->Config.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t) - xinput_desc_len;
                 *size                                                  = sizeof(USB_Descriptor_Configuration_t) - xinput_desc_len;
@@ -137,7 +141,7 @@ void get_usb_descriptor_kb(const uint16_t wValue, const uint16_t wIndex, const u
 
 uint8_t get_xinput_interface_number_kb(void) {
 #if defined(XINPUT_ENABLE) && defined(JOYSTICK_ENABLE) && !defined(JOYSTICK_SHARED_EP)
-    if (game_controller_xinput_enabled()) {
+    if (!game_controller_disabled() && game_controller_xinput_enabled()) {
         /*
          * In XInput mode the configuration descriptor is rebuilt so the XInput
          * interface is exposed from the joystick slot and renumbered to
@@ -153,7 +157,7 @@ uint8_t get_xinput_interface_number_kb(void) {
 
 bool get_xinput_compat_id_enabled_kb(void) {
 #if defined(XINPUT_ENABLE) && defined(JOYSTICK_ENABLE)
-    return game_controller_xinput_enabled();
+    return !game_controller_disabled() && game_controller_xinput_enabled();
 #else
     return true;
 #endif
@@ -161,7 +165,8 @@ bool get_xinput_compat_id_enabled_kb(void) {
 
 void get_usb_vendor_descriptor_kb(uint8_t recipient, uint8_t reqeuest, const uint16_t wValue, const uint16_t wIndex, const uint16_t wLength, const void **const DescriptorAddress, uint16_t *size) {
 #if XINPUT_ENABLE
-    if (!game_controller_xinput_enabled() && wIndex == MS_DESC_INDEX_PROPERTIES) {
+    // A NULL descriptor stalls the request
+    if (game_controller_disabled() || (!game_controller_xinput_enabled() && wIndex == MS_DESC_INDEX_PROPERTIES)) {
         *DescriptorAddress = NULL;
         *size              = 0;
     }

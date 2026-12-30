@@ -48,6 +48,8 @@ bool game_controller_mode_get(uint8_t *data) {
 bool game_controller_mode_set(uint8_t mode) {
     if (game_controller_mode == mode) return false;
 
+    // Release outputs while the old mode still selects the interface
+    game_controller_clear();
     game_controller_mode = mode;
 
     // Save
@@ -86,6 +88,10 @@ bool game_controller_xinput_enabled(void) {
 
 bool game_controller_type_enabled(void) {
     return game_controller_mode & GC_MASK_TYPING;
+}
+
+bool game_controller_disabled(void) {
+    return game_controller_mode & GC_MASK_DISABLE;
 }
 
 void game_controller_clear(void) {

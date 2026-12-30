@@ -52,6 +52,7 @@ enum {
 enum {
     GC_MASK_XINPUT = 0x01 << 0,
     GC_MASK_TYPING = 0x01 << 1,
+    GC_MASK_DISABLE = 0x01 << 2,
 };
 
 void game_controller_curve_init(point_t *pt);
@@ -62,4 +63,5 @@ bool game_controller_set_curve(point_t *pt);
 bool game_controller_get_curve(uint8_t *data);
 bool game_controller_xinput_enabled(void);
 bool game_controller_type_enabled(void);
+bool game_controller_disabled(void);
 void game_controller_clear(void);

@@ -81,9 +81,10 @@ enum {
 };
 
 enum {
-    FEATURE_AM_RESET_KEYS         = 0x01 << 1,
-    FEATURE_AM_DYNAMIC_KEY_REPEAT = 0x01 << 2,
-    FEATURE_AM_TURBO_MODE         = 0x01 << 3,
+    FEATURE_AM_RESET_KEYS                 = 0x01 << 1,
+    FEATURE_AM_DYNAMIC_KEY_REPEAT         = 0x01 << 2,
+    FEATURE_AM_TURBO_MODE                 = 0x01 << 3,
+    FEATURE_AM_DISABLE_GAMEPAD_INTERFACES = 0x01 << 4,
 };
 
 extern const matrix_row_t analog_matrix_mask[];
@@ -668,6 +669,10 @@ void analog_matrix_init(void) {
 static bool gamepad_action(analog_key_t *key) {
     bool ret = false;
 
+#if defined(JOYSTICK_ENABLE) || defined(XINPUT_ENABLE)
+    if (game_controller_disabled()) return regular_trigger_action(key);
+#endif
+
 #if defined(XINPUT_ENABLE)
 #    if defined(JOYSTICK_ENABLE)
     if (game_controller_xinput_enabled())
@@ -770,7 +775,7 @@ bool analog_matrix_get_key_state(uint8_t row, uint8_t col) {
             return (k->state == AKS_REGULAR_PRESSED || k->state == AKS_RAPID_PRESSED);
 
         case AKM_GAMEPAD:
-            return (game_controller_type_enabled() && k->state == AKS_REGULAR_PRESSED);
+            return ((game_controller_disabled() || game_controller_type_enabled()) && k->state == AKS_REGULAR_PRESSED);
 
         case AKM_TOGGLE:
             return k->hold;
@@ -915,6 +920,9 @@ void analog_matrix_rx(uint8_t *data, uint8_t length) {
 #ifdef TURBO_ENABLE
                       | FEATURE_AM_TURBO_MODE
 #endif
+#if defined(JOYSTICK_ENABLE) || defined(XINPUT_ENABLE)
+                      | FEATURE_AM_DISABLE_GAMEPAD_INTERFACES
+#endif
                 ;
             break;
 
@@ -1014,6 +1022,7 @@ void analog_matrix_rx(uint8_t *data, uint8_t length) {
 
         case AMC_SET_GAME_CONTROLLER_MODE:
             success = game_controller_mode_set(data[2]);
+            data[2] = success ? 0 : 1;
             break;
 
         case AMC_CALIBRATE:
