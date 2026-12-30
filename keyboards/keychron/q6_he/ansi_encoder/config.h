@@ -16,6 +16,9 @@
 
 #pragma once
 
+#define KEYCHRON_KEYCODE_VERSION 2
+#define VIA_FIRMWARE_VERSION 0x01
+
 #define ENCODER_MATRIX_ROW 0
 #define ENCODER_MATROX_COL 13
 

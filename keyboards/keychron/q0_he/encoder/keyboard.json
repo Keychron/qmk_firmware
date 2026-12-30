@@ -1,7 +1,7 @@
 {
     "usb": {
         "pid": "0x0B00",
-        "device_version": "1.1.0"
+        "device_version": "1.2.0"
     },
     "layouts": {
         "LAYOUT_tenkey_27": {

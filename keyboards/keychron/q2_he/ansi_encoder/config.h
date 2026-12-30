@@ -16,6 +16,9 @@
 
 #pragma once
 
+#define KEYCHRON_KEYCODE_VERSION 2
+#define VIA_FIRMWARE_VERSION 0x01
+
 #ifdef RGB_MATRIX_ENABLE
 /* LED Current Configuration */
 #    define SN3734_GLOBAL_CURRENT 0x30

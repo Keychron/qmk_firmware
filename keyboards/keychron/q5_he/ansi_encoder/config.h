@@ -16,6 +16,9 @@
 
 #pragma once
 
+#define KEYCHRON_KEYCODE_VERSION 2
+#define VIA_FIRMWARE_VERSION 0x01
+
 /* External EEPROM Write Protect Pin*/
 #define EXTERNAL_EEPROM_WP_PIN B10
 

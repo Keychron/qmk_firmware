@@ -2,6 +2,7 @@
   "name": "Keychron Q0 HE Knob",
   "vendorId": "0x3434",
   "productId": "0x0B00",
+  "firmwareVersion": 1,
   "keycodes": ["qmk_lighting"],
   "menus": [
     {

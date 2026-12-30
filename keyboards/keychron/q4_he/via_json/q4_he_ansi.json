@@ -2,6 +2,7 @@
   "name": "Keychron Q4 HE ANSI",
   "vendorId": "0x3434",
   "productId": "0x0B40",
+  "firmwareVersion": 1,
   "keycodes": ["qmk_lighting"],
   "menus": [
     {
@@ -73,19 +74,24 @@
     {"name": "Right Cmd", "title": "Right Command", "shortName": "RCmd"},
     {"name": "Mission Control", "title": "Mission Control on macOS", "shortName": "MCtl"},
     {"name": "Launchpad", "title": "Launchpad on macOS", "shortName": "LPad"},
+    {"name": "Globe /Fn", "title": "Globe/Fn on macOS", "shortName": "Glob"},
+    {"name": "Focus Mode", "title": "Toggle focus mode on macOS", "shortName": "Focus"},
     {"name": "Task View", "title": "Task View on Windows", "shortName": "Task"},
     {"name": "File Explorer", "title": "File Explorer on Windows", "shortName": "File"},
-    {"name": "Screen shot", "title": "Screenshot on macOS", "shortName": "SShot"},
+    {"name": "Screen Shot", "title": "Screenshot on macOS", "shortName": "SShot"},
     {"name": "Cortana", "title": "Cortana on Windows 10", "shortName": "Cortana"},
+    {"name": "Voice Input", "title": "Voice Input on Windows", "shortName": "Voice"},
     {"name": "Siri", "title": "Siri on macOS", "shortName": "Siri"},
-    {"name": "Bluetooth Host 1", "title": "Bluetooth Host 1", "shortName": "BTH1"},
-    {"name": "Bluetooth Host 2", "title": "Bluetooth Host 2", "shortName": "BTH2"},
-    {"name": "Bluetooth Host 3", "title": "Bluetooth Host 3", "shortName": "BTH3"},
+    {"name": "Bluetooth Host 1", "title": "Bluetooth Host 1", "shortName": "BT1"},
+    {"name": "Bluetooth Host 2", "title": "Bluetooth Host 2", "shortName": "BT2"},
+    {"name": "Bluetooth Host 3", "title": "Bluetooth Host 3", "shortName": "BT3"},
     {"name": "2.4G", "title": "2.4G", "shortName": "2.4G"},
     {"name": "Battery Level", "title": "Show battery level", "shortName": "Batt"},
     {"name": "Profile 1", "title": "Profile 1", "shortName": "PROF1"},
     {"name": "Profile 2", "title": "Profile 2", "shortName": "PROF2"},
-    {"name": "Profile 3", "title": "Profile 3", "shortName": "PROF3"}
+    {"name": "Profile 3", "title": "Profile 3", "shortName": "PROF3"},
+    {"name": "Launcher (Mac)", "title": "Open Keychron Launcher on macOS", "shortName": "MCHR"},
+    {"name": "Launcher (Win)", "title": "Open Keychron Launcher on Windows", "shortName": "WCHR"}
   ],
   "matrix": {"rows": 5, "cols": 14},
   "layouts": {
