@@ -54,11 +54,6 @@
 
 /* Wireless Configuration */
 #ifdef LK_WIRELESS_ENABLE
-/* Hardware Configuration */
-#    define SPI_SCK_PIN A5
-#    define SPI_MISO_PIN A6
-#    define SPI_MOSI_PIN A7
-
 #    define P24G_MODE_SELECT_PIN A9
 #    define BT_MODE_SELECT_PIN A10
 

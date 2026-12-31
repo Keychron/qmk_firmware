@@ -24,9 +24,6 @@
 
 #if defined(LK_WIRELESS_ENABLE)
 #    define PAL_USE_CALLBACKS TRUE
-#endif
-
-#ifdef LK_WIRELESS_ENABLE
 #    define HAL_USE_RTC TRUE
 #endif
 
